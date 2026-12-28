@@ -1,1 +1,15 @@
-
+{
+  "name": "Berber Randevu Sistemi",
+  "short_name": "Berber",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#111827",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/1864/1864470.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
