@@ -444,6 +444,16 @@
   messagingSenderId: "938564987294",
   appId: "1:938564987294:web:9a180f7b88a4132a8cce8f"
 };
+const IS_DEMO = FIREBASE_CONFIG.apiKey === "BURAYA_API_KEY";
+let db = null, auth = null;
+
+if (!IS_DEMO) {
+  firebase.initializeApp(FIREBASE_CONFIG);
+  db = firebase.database();
+  auth = firebase.auth();
+} else {
+  document.getElementById("demoBanner").classList.remove("hidden");
+}
 
 
 /* =========================================================
