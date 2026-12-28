@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#111827" />
+  <title>Berber Randevu Sistemi</title>
+
+  <!-- Firebase Compat SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #273449;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --gold: #f59e0b;
+      --gold-dark: #d97706;
+      --green: #10b981;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --border: #334155;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 80px; }
+    button { cursor: pointer; border: none; font-family: inherit; transition: 0.15s; }
+    button:active { transform: scale(0.98); }
+    input, select, textarea {
+      width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: #0b1220; color: var(--text); font-size: 15px; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--gold); }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 5px; }
+
+    /* Header */
+    .topbar {
+      position: sticky; top: 0; z-index: 40; background: rgba(15,23,42,0.95);
+      backdrop-filter: blur(8px); border-bottom: 1px solid var(--border);
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+    .brand-icon { width: 34px; height: 34px; border-radius: 10px; background: var(--gold); color: #111; display: grid; place-items: center; font-size: 18px; }
+    .top-actions { display: flex; gap: 8px; align-items: center; }
+    .icon-btn {
+      background: var(--card); color: var(--text); padding: 8px 12px; border-radius: 10px;
+      font-size: 13px; font-weight: 600; border: 1px solid var(--border); position: relative;
+    }
+    .badge {
+      position: absolute; top: -6px; right: -6px; background: var(--red); color: #fff;
+      font-size: 11px; font-weight: 700; min-width: 19px; height: 19px; border-radius: 99px;
+      display: grid; place-items: center; padding: 0 5px;
+    }
+
+    .container { max-width: 720px; margin: 0 auto; padding: 16px; }
+    .hidden { display: none !important; }
+
+    /* Cards & Buttons */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 12px 16px; border-radius: 11px; font-weight: 700; font-size: 15px; width: 100%;
+    }
+    .btn-gold { background: var(--gold); color: #111827; }
+    .btn-gold:hover { background: var(--gold-dark); }
+    .btn-green { background: var(--green); color: #052e16; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-ghost { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 7px 11px; font-size: 13px; width: auto; border-radius: 8px; }
+
+    /* Home Hero */
+    .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+    .gallery img { width: 100%; height: 145px; object-fit: cover; border-radius: 12px; border: 1px solid var(--border); background: #0b1220; }
+    .announcement {
+      background: linear-gradient(135deg, rgba(245,158,11,0.18), rgba(245,158,11,0.06));
+      border: 1px solid rgba(245,158,11,0.45); border-radius: 12px; padding: 14px; margin: 14px 0;
+    }
+    .announcement-title { font-size: 12px; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .address-box { color: var(--muted); font-size: 14px; display: flex; align-items: flex-start; gap: 6px; margin-top: 6px; }
+
+    /* View Switcher & Date Bar */
+    .seg-control { display: grid; grid-template-columns: repeat(3, 1fr); background: #0b1220; padding: 4px; border-radius: 11px; border: 1px solid var(--border); margin-bottom: 12px; }
+    .seg-btn { background: transparent; color: var(--muted); padding: 8px; border-radius: 8px; font-size: 13px; font-weight: 700; }
+    .seg-btn.active { background: var(--gold); color: #111; }
+
+    .date-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .date-title { text-align: center; flex: 1; }
+    .date-title h3 { font-size: 17px; }
+    .date-title span { font-size: 12px; color: var(--muted); }
+
+    /* Chair Tabs */
+    .chair-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
+    .chair-tab {
+      flex: 0 0 auto; padding: 9px 14px; border-radius: 10px; background: var(--card-2);
+      color: var(--text); font-size: 13px; font-weight: 600; border: 1px solid var(--border);
+    }
+    .chair-tab.active { background: var(--gold); color: #111; border-color: var(--gold); }
+
+    /* Slots Grid */
+    .slots-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+    @media (min-width: 520px) { .slots-grid { grid-template-columns: repeat(3, 1fr); } }
+    .slot {
+      padding: 12px 10px; border-radius: 11px; border: 1px solid var(--border);
+      background: #0b1220; text-align: left; display: flex; flex-direction: column; gap: 4px;
+    }
+    .slot-time { font-weight: 800; font-size: 14px; }
+    .slot-status { font-size: 12px; font-weight: 600; }
+    .slot.free { border-color: rgba(16,185,129,0.45); background: rgba(16,185,129,0.08); }
+    .slot.free .slot-status { color: var(--green); }
+    .slot.booked { opacity: 0.65; background: rgba(239,68,68,0.08); border-color: rgba(239,68,68,0.35); }
+    .slot.booked .slot-status { color: #fca5a5; }
+    .slot.pending { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.5); }
+    .slot.pending .slot-status { color: var(--gold); }
+    .slot.mine { border-color: var(--blue); background: rgba(59,130,246,0.16); opacity: 1; }
+    .slot.mine .slot-status { color: #93c5fd; }
+
+    /* Weekly / Monthly Grids */
+    .week-list { display: flex; flex-direction: column; gap: 8px; }
+    .week-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 14px; background: #0b1220; border: 1px solid var(--border); border-radius: 11px;
+    }
+    .month-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+    .month-head { font-size: 11px; color: var(--muted); padding: 4px 0; font-weight: 700; }
+    .month-day {
+      padding: 10px 4px; border-radius: 9px; font-size: 13px; font-weight: 700;
+      background: #0b1220; border: 1px solid var(--border); color: var(--text);
+    }
+    .month-day.open { border-color: rgba(16,185,129,0.5); background: rgba(16,185,129,0.1); }
+    .month-day.closed { opacity: 0.3; pointer-events: none; }
+    .month-day.selected { background: var(--gold); color: #111; border-color: var(--gold); }
+
+    /* Chips */
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 8px 0; }
+    .chip {
+      padding: 7px 12px; border-radius: 99px; font-size: 13px; font-weight: 600;
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+    }
+    .chip.active { background: var(--gold); color: #111; border-color: var(--gold); }
+
+    /* Admin Tabs */
+    .admin-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px; }
+    .admin-tab {
+      flex: 0 0 auto; padding: 9px 13px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      background: var(--card); color: var(--muted); border: 1px solid var(--border); position: relative;
+    }
+    .admin-tab.active { background: var(--gold); color: #111; border-color: var(--gold); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 100;
+      display: grid; place-items: center; padding: 16px;
+    }
+    .modal {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; padding: 18px;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .close-x { background: transparent; color: var(--muted); font-size: 22px; padding: 4px 8px; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #111827; color: #fff; border: 1px solid var(--gold);
+      padding: 11px 18px; border-radius: 12px; font-size: 14px; font-weight: 600;
+      z-index: 200; box-shadow: 0 10px 25px rgba(0,0,0,0.5); text-align: center;
+    }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .pill { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; }
+    .pill-pending { background: rgba(245,158,11,0.2); color: var(--gold); }
+    .pill-approved { background: rgba(16,185,129,0.2); color: var(--green); }
+    .pill-rejected { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    .demo-banner { background: #1d4ed8; color: #fff; font-size: 12px; text-align: center; padding: 6px; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+<div id="demoBanner" class="demo-banner hidden">
+  Demo Modu (Tarayıcı Hafızası) — Canlı kullanım için Firebase bilgilerinizi koda ekleyin.
+</div>
+
+<header class="topbar">
+  <div class="brand" onclick="showPage('home')" style="cursor:pointer;">
+    <div class="brand-icon">✂️</div>
+    <span id="headerShopName">Klasik Berber</span>
+  </div>
+  <div class="top-actions">
+    <button class="icon-btn" id="notifBtn" onclick="requestNotifPermission()" title="Bildirim İzni">🔔</button>
+    <button class="icon-btn" id="myApptBtn" onclick="showPage('myAppts')">Randevularım</button>
+    <button class="icon-btn" id="adminEntryBtn" onclick="openAdminOrLogin()">
+      Yetkili
+      <span id="adminBadge" class="badge hidden">0</span>
+    </button>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- 1. ANA SAYFA -->
+  <section id="page-home">
+    <div class="card">
+      <h2 id="homeShopName" style="font-size:22px;">Klasik Berber</h2>
+      <div class="address-box">📍 <span id="homeAddress">Örnek Mah. Atatürk Cad. No:12, İzmit / Kocaeli</span></div>
+
+      <div class="gallery" id="homeGallery"></div>
+
+      <div id="homeAnnouncement" class="announcement hidden">
+        <div class="announcement-title">📢 Duyuru</div>
+        <div id="homeAnnouncementText" style="font-size:15px; line-height:1.45;"></div>
+      </div>
+
+      <div style="margin-top:16px; display:flex; flex-direction:column; gap:10px;">
+        <button class="btn btn-gold" onclick="goToBooking()">📅 Randevu Al</button>
+        <button class="btn btn-ghost" onclick="openCustomerProfileModal()">👤 Müşteri Bilgilerim (<span id="currentUserLabel">Giriş Yap</span>)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. MÜŞTERİ RANDEVU EKRANI -->
+  <section id="page-booking" class="hidden">
+    <div class="row-between" style="margin-bottom:10px;">
+      <button class="btn btn-ghost btn-sm" onclick="showPage('home')">← Ana Sayfa</button>
+      <span id="windowInfoBadge" style="font-size:12px; color:var(--muted);"></span>
+    </div>
+
+    <div class="seg-control">
+      <button class="seg-btn active" id="viewBtn-day" onclick="setCalendarView('day')">Günlük</button>
+      <button class="seg-btn" id="viewBtn-week" onclick="setCalendarView('week')">Haftalık</button>
+      <button class="seg-btn" id="viewBtn-month" onclick="setCalendarView('month')">Aylık</button>
+    </div>
+
+    <!-- Günlük Görünüm -->
+    <div id="calView-day">
+      <div class="card" id="swipeArea">
+        <div class="date-nav">
+          <button class="btn btn-ghost btn-sm" onclick="stepOpenDay(-1)">◀</button>
+          <div class="date-title">
+            <h3 id="dayViewTitle">-</h3>
+            <span id="dayViewSub">Sola/sağa kaydırarak gün değiştir</span>
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="stepOpenDay(1)">▶</button>
+        </div>
+
+        <div class="chair-tabs" id="customerChairTabs"></div>
+        <div class="slots-grid" id="customerSlotsGrid"></div>
+      </div>
+    </div>
+
+    <!-- Haftalık Görünüm -->
+    <div id="calView-week" class="hidden">
+      <div class="card">
+        <h3 style="margin-bottom:10px; font-size:16px;">Açık Çalışma Günleri</h3>
+        <div class="week-list" id="weeklyList"></div>
+      </div>
+    </div>
+
+    <!-- Aylık Görünüm -->
+    <div id="calView-month" class="hidden">
+      <div class="card">
+        <div class="date-nav">
+          <button class="btn btn-ghost btn-sm" onclick="changeMonth(-1)">◀</button>
+          <div class="date-title"><h3 id="monthViewTitle">-</h3></div>
+          <button class="btn btn-ghost btn-sm" onclick="changeMonth(1)">▶</button>
+        </div>
+        <div class="month-grid" id="monthGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. RANDEVULARIM -->
+  <section id="page-myAppts" class="hidden">
+    <div class="row-between" style="margin-bottom:12px;">
+      <button class="btn btn-ghost btn-sm" onclick="showPage('home')">← Ana Sayfa</button>
+      <h3>Randevularım</h3>
+      <button class="btn btn-ghost btn-sm" onclick="openCustomerProfileModal()">Değiştir</button>
+    </div>
+    <div id="myApptsList"></div>
+  </section>
+
+  <!-- 4. ADMİN PANELİ -->
+  <section id="page-admin" class="hidden">
+    <div class="row-between" style="margin-bottom:12px;">
+      <button class="btn btn-ghost btn-sm" onclick="showPage('home')">← Siteye Dön</button>
+      <h3 style="color:var(--gold);">Yetkili Paneli</h3>
+      <button class="btn btn-red btn-sm" onclick="adminLogout()">Çıkış</button>
+    </div>
+
+    <div class="admin-tabs">
+      <button class="admin-tab active" id="atab-pending" onclick="setAdminTab('pending')">
+        Onay Bekleyenler <span id="tabPendingCount"></span>
+      </button>
+      <button class="admin-tab" id="atab-calendar" onclick="setAdminTab('calendar')">Takvim & Manuel</button>
+      <button class="admin-tab" id="atab-whitelist" onclick="setAdminTab('whitelist')">
+        İzinli Numaralar <span id="tabReqCount"></span>
+      </button>
+      <button class="admin-tab" id="atab-schedule" onclick="setAdminTab('schedule')">Saat & Koltuk</button>
+      <button class="admin-tab" id="atab-settings" onclick="setAdminTab('settings')">Dükkan & Ayar</button>
+    </div>
+
+    <!-- Admin Tab 1: Onay Bekleyenler -->
+    <div id="adminPane-pending"></div>
+
+    <!-- Admin Tab 2: 1 Yıllık Takvim & Manuel Randevu -->
+    <div id="adminPane-calendar" class="hidden">
+      <div class="card">
+        <label>Tarih Seçin (1 Yıllık Erişim)</label>
+        <input type="date" id="adminCalDate" onchange="renderAdminCalendar()" />
+        <div class="chair-tabs" id="adminChairTabs" style="margin-top:12px;"></div>
+        <div class="slots-grid" id="adminSlotsGrid"></div>
+      </div>
+    </div>
+
+    <!-- Admin Tab 3: İzinli Numaralar -->
+    <div id="adminPane-whitelist" class="hidden">
+      <div class="card">
+        <h4 style="margin-bottom:8px;">Yeni İzinli Müşteri Ekle</h4>
+        <div class="row">
+          <input id="wlName" placeholder="Ad Soyad" />
+          <input id="wlPhone" placeholder="05XX XXX XX XX" />
+        </div>
+        <button class="btn btn-gold btn-sm" style="margin-top:10px; width:100%;" onclick="adminAddWhitelist()">+ Listeye Ekle</button>
+      </div>
+      <div id="whitelistRequestsBox"></div>
+      <div class="card">
+        <h4 style="margin-bottom:8px;">Kayıtlı İzinli Müşteriler</h4>
+        <div id="whitelistList"></div>
+      </div>
+    </div>
+
+    <!-- Admin Tab 4: Saat & Koltuk Yönetimi -->
+    <div id="adminPane-schedule" class="hidden">
+      <div class="card">
+        <h4>Koltuk & Usta İsimleri (Maks. 5)</h4>
+        <div id="chairNamesInputs"></div>
+        <button class="btn btn-gold btn-sm" style="margin-top:10px; width:100%;" onclick="saveChairNames()">Usta İsimlerini Kaydet</button>
+      </div>
+
+      <div class="card">
+        <h4>Haftalık Standart Program (Pzt - Paz)</h4>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">Özel gün ayarı yapılmayan tüm haftalar bu şablonu kullanır.</p>
+        <div id="weeklyTemplateInputs"></div>
+        <button class="btn btn-gold btn-sm" style="margin-top:10px; width:100%;" onclick="saveWeeklyTemplate()">Haftalık Şablonu Kaydet</button>
+      </div>
+
+      <div class="card">
+        <h4>Belirli Bir Güne Özel Ayar (İstisna)</h4>
+        <label>Tarih</label>
+        <input type="date" id="overrideDate" onchange="loadOverrideForDate()" />
+        <div class="row" style="margin-top:8px;">
+          <div style="flex:1;"><label>Durum</label><select id="ovOpen"><option value="1">Açık</option><option value="0">Kapalı (Tatil)</option></select></div>
+          <div style="flex:1;"><label>Aktif Koltuk</label><select id="ovChairs"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+        </div>
+        <div class="row">
+          <div style="flex:1;"><label>Başlangıç</label><input type="time" id="ovStart" step="1800" value="09:00" /></div>
+          <div style="flex:1;"><label>Bitiş</label><input type="time" id="ovEnd" step="1800" value="21:00" /></div>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn btn-gold btn-sm" style="flex:1;" onclick="saveDateOverride()">Bu Günü Kaydet</button>
+          <button class="btn btn-ghost btn-sm" onclick="clearDateOverride()">Şablona Döndür</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin Tab 5: Dükkan & Genel Ayarlar -->
+    <div id="adminPane-settings" class="hidden">
+      <div class="card">
+        <h4>Dükkan Bilgileri & Duyuru</h4>
+        <label>İşletme Adı</label>
+        <input id="setShopName" />
+        <label>Adres</label>
+        <input id="setAddress" />
+        <label>Görsel 1 URL</label>
+        <input id="setImg1" placeholder="https://..." />
+        <label>Görsel 2 URL</label>
+        <input id="setImg2" placeholder="https://..." />
+        <label>Ana Sayfa Duyurusu (Boş bırakılırsa gizlenir)</label>
+        <textarea id="setAnnouncement" rows="3" placeholder="Örn: Arife günü gece 03:00'e kadar açığız..."></textarea>
+
+        <h4 style="margin-top:18px;">Randevu Kuralları</h4>
+        <label>Müşteriye Açık Hafta Sayısı (Kayan Pencere)</label>
+        <select id="setOpenWeeks">
+          <option value="1">1 Hafta (Sadece Bu Hafta)</option>
+          <option value="2">2 Hafta</option>
+          <option value="3">3 Hafta</option>
+          <option value="4">4 Hafta (1 Ay)</option>
+          <option value="8">8 Hafta (2 Ay)</option>
+        </select>
+
+        <label>Müşteri İptal / Değişiklik İzni</label>
+        <select id="setCancelPolicy" onchange="toggleCancelHours()">
+          <option value="none">Tamamen Kapalı (Varsayılan)</option>
+          <option value="no_same_day">Aynı Gün Yasak (Önceki günlere izin ver)</option>
+          <option value="hours_before">Randevuya Son X Saat Kalaya Kadar İzin Ver</option>
+        </select>
+        <div id="cancelHoursBox" class="hidden">
+          <label>Kaç Saat Kalaya Kadar?</label>
+          <input type="number" id="setCancelHours" min="1" max="72" value="3" />
+        </div>
+
+        <label>Listede Olmayan Numaralar Kayıt İzni İsteyebilsin mi?</label>
+        <select id="setAllowReq">
+          <option value="1">Evet, izin talebi gönderebilsin</option>
+          <option value="0">Hayır, sadece benim eklediğim numaralar</option>
+        </select>
+
+        <label>Onaylı Müşterilerin Randevuları</label>
+        <select id="setAutoApprove">
+          <option value="0">Her zaman benim onayıma düşsün (Varsayılan)</option>
+          <option value="1">Otomatik onaylansın</option>
+        </select>
+
+        <button class="btn btn-gold" style="margin-top:14px;" onclick="saveGeneralSettings()">Tüm Ayarları Kaydet</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- MODAL ALANI -->
+<div id="modalBackdrop" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal()">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+/* =========================================================
+   1. FIREBASE AYARLARI (Canlıya alırken burayı doldurun)
+   ========================================================= */
+const FIREBASE_CONFIG = {
+  apiKey: "BURAYA_API_KEY",
+  authDomain: "BURAYA_AUTH_DOMAIN",
+  databaseURL: "BURAYA_DATABASE_URL",
+  projectId: "BURAYA_PROJECT_ID",
+  storageBucket: "BURAYA_STORAGE_BUCKET",
+  messagingSenderId: "BURAYA_SENDER_ID",
+  appId: "BURAYA_APP_ID"
+};
+
+const IS_DEMO = FIREBASE_CONFIG.apiKey === "BURAYA_API_KEY";
+let db = null, auth = null;
+
+if (!IS_DEMO) {
+  firebase.initializeApp(FIREBASE_CONFIG);
+  db = firebase.database();
+  auth = firebase.auth();
+} else {
+  document.getElementById("demoBanner").classList.remove("hidden");
+}
+
+/* =========================================================
+   2. VARSAYILAN VERİ YAPISI
+   ========================================================= */
+const DAY_NAMES = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+const MONTH_NAMES = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+
+const DEFAULT_STATE = {
+  settings: {
+    shopName: "Klasik Berber",
+    address: "Örnek Mah. Atatürk Cad. No:12, İzmit / Kocaeli",
+    img1: "https://images.unsplash.com/photo-1585747860715-2ba37e788b70?w=600&q=80",
+    img2: "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=600&q=80",
+    announcement: "Hoş geldiniz! Online randevu sistemimiz aktif. Randevu talepleriniz onaylandığında bilgilendirileceksiniz.",
+    openWeeks: 2,
+    cancelPolicy: "none",
+    cancelHours: 3,
+    allowWhitelistRequests: true,
+    autoApprove: false
+  },
+  chairs: ["Ahmet Usta", "Mehmet Usta", "Ali Usta", "Mustafa Usta", "Koltuk 5"],
+  // 1:Pzt ... 6:Cmt, 0:Paz
+  weeklyTemplate: {
+    1: { open: true, start: "09:00", end: "21:00", chairs: 4 },
+    2: { open: true, start: "09:00", end: "21:00", chairs: 4 },
+    3: { open: true, start: "09:00", end: "21:00", chairs: 4 },
+    4: { open: true, start: "09:00", end: "21:00", chairs: 4 },
+    5: { open: true, start: "09:00", end: "21:00", chairs: 5 },
+    6: { open: true, start: "09:00", end: "21:00", chairs: 5 },
+    0: { open: false, start: "10:00", end: "18:00", chairs: 2 }
+  },
+  dateOverrides: {},
+  whitelist: {
+    "05551112233": { name: "Örnek Müşteri", active: true }
+  },
+  whitelistRequests: {},
+  appointments: {}
+};
+
+let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+let isAdmin = false;
+let currentPage = "home";
+let currentAdminTab = "pending";
+let currentCalView = "day";
+let selectedDateStr = toDateStr(new Date());
+let selectedChairIdx = 0;
+let adminSelectedChairIdx = 0;
+let monthCursor = new Date();
+let lastPendingCount = 0;
+
+let customer = JSON.parse(localStorage.getItem("barber_customer") || "null");
+
+/* =========================================================
+   3. VERİ SENKRONİZASYONU (Firebase veya Demo LocalStorage)
+   ========================================================= */
+function initData() {
+  if (IS_DEMO) {
+    const saved = localStorage.getItem("barber_demo_db");
+    if (saved) state = { ...DEFAULT_STATE, ...JSON.parse(saved) };
+    else localStorage.setItem("barber_demo_db", JSON.stringify(state));
+    if (localStorage.getItem("barber_demo_admin") === "1") isAdmin = true;
+    onStateUpdated();
+  } else {
+    auth.onAuthStateChanged(user => {
+      isAdmin = !!user;
+      onStateUpdated();
+    });
+    db.ref("barberApp").on("value", snap => {
+      const val = snap.val();
+      if (!val) {
+        db.ref("barberApp").set(DEFAULT_STATE);
+      } else {
+        state = {
+          settings: { ...DEFAULT_STATE.settings, ...(val.settings || {}) },
+          chairs: val.chairs || DEFAULT_STATE.chairs,
+          weeklyTemplate: val.weeklyTemplate || DEFAULT_STATE.weeklyTemplate,
+          dateOverrides: val.dateOverrides || {},
+          whitelist: val.whitelist || {},
+          whitelistRequests: val.whitelistRequests || {},
+          appointments: val.appointments || {}
+        };
+        onStateUpdated();
+      }
+    });
+  }
+}
+
+function savePath(path, value) {
+  if (IS_DEMO) {
+    const keys = path.split("/");
+    let cur = state;
+    for (let i = 0; i < keys.length - 1; i++) {
+      if (!cur[keys[i]]) cur[keys[i]] = {};
+      cur = cur[keys[i]];
+    }
+    if (value === null) delete cur[keys[keys.length - 1]];
+    else cur[keys[keys.length - 1]] = value;
+    localStorage.setItem("barber_demo_db", JSON.stringify(state));
+    onStateUpdated();
+  } else {
+    db.ref("barberApp/" + path).set(value);
+  }
+}
+
+function onStateUpdated() {
+  renderHome();
+  updateBadgesAndSound();
+  if (currentPage === "booking") renderBookingView();
+  if (currentPage === "myAppts") renderMyAppts();
+  if (currentPage === "admin") renderAdminActiveTab();
+}
+
+/* =========================================================
+   4. TARİH VE KAYAN HAFTALIK PENCERE HESAPLARI
+   ========================================================= */
+function toDateStr(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+function parseDate(str) {
+  const [y, m, d] = str.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+function normalizePhone(p) {
+  return (p || "").replace(/\D/g, "");
+}
+
+// İçinde bulunulan haftanın Pazartesi'sini ve openWeeks kadar sonraki Pazar'ını döndürür
+function getSlidingWindowDates() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const dow = today.getDay(); // 0=Paz, 1=Pzt
+  const diffToMon = dow === 0 ? -6 : 1 - dow;
+  const monday = new Date(today);
+  monday.setDate(today.getDate() + diffToMon);
+
+  const weeks = Number(state.settings.openWeeks || 1);
+  const endSunday = new Date(monday);
+  endSunday.setDate(monday.getDate() + weeks * 7 - 1);
+
+  const openDays = [];
+  const cursor = new Date(today); // Bugünden başla (geçmiş günler kapalı)
+  while (cursor <= endSunday) {
+    const ds = toDateStr(cursor);
+    const cfg = getDayConfig(ds);
+    if (cfg.open) openDays.push(ds);
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return { today, monday, endSunday, openDays };
+}
+
+function getDayConfig(dateStr) {
+  if (state.dateOverrides && state.dateOverrides[dateStr]) {
+    return state.dateOverrides[dateStr];
+  }
+  const dow = parseDate(dateStr).getDay();
+  return state.weeklyTemplate[dow] || { open: false, start: "09:00", end: "21:00", chairs: 1 };
+}
+
+function generateSlots(startStr, endStr) {
+  const slots = [];
+  const [sh, sm] = startStr.split(":").map(Number);
+  const [eh, em] = endStr.split(":").map(Number);
+  let cur = sh * 60 + sm;
+  const end = eh * 60 + em;
+  while (cur + 30 <= end) {
+    const h1 = String(Math.floor(cur / 60)).padStart(2, "0");
+    const m1 = String(cur % 60).padStart(2, "0");
+    const next = cur + 30;
+    const h2 = String(Math.floor(next / 60)).padStart(2, "0");
+    const m2 = String(next % 60).padStart(2, "0");
+    slots.push({ start: `${h1}:${m1}`, label: `${h1}:${m1} - ${h2}:${m2}` });
+    cur = next;
+  }
+  return slots;
+}
+
+function formatDateTR(dateStr) {
+  const d = parseDate(dateStr);
+  return `${d.getDate()} ${MONTH_NAMES[d.getMonth()]} ${DAY_NAMES[d.getDay()]}`;
+}
+
+/* =========================================================
+   5. SAYFA GEÇİŞLERİ VE ANA SAYFA
+   ========================================================= */
+function showPage(name) {
+  currentPage = name;
+  ["home", "booking", "myAppts", "admin"].forEach(p => {
+    document.getElementById("page-" + p).classList.toggle("hidden", p !== name);
+  });
+  if (name === "booking") {
+    const { openDays } = getSlidingWindowDates();
+    if (!openDays.includes(selectedDateStr) && openDays.length) selectedDateStr = openDays[0];
+    renderBookingView();
+  }
+  if (name === "myAppts") renderMyAppts();
+  if (name === "admin") {
+    document.getElementById("adminCalDate").value = selectedDateStr;
+    document.getElementById("overrideDate").value = selectedDateStr;
+    renderAdminActiveTab();
+  }
+}
+
+function renderHome() {
+  const s = state.settings;
+  document.getElementById("headerShopName").textContent = s.shopName;
+  document.getElementById("homeShopName").textContent = s.shopName;
+  document.getElementById("homeAddress").textContent = s.address;
+  document.getElementById("currentUserLabel").textContent = customer ? customer.name : "Giriş Yap";
+
+  const gal = document.getElementById("homeGallery");
+  gal.innerHTML = "";
+  [s.img1, s.img2].filter(Boolean).forEach(url => {
+    const img = document.createElement("img");
+    img.src = url;
+    img.alt = s.shopName;
+    gal.appendChild(img);
+  });
+
+  const annBox = document.getElementById("homeAnnouncement");
+  if (s.announcement && s.announcement.trim()) {
+    annBox.classList.remove("hidden");
+    document.getElementById("homeAnnouncementText").textContent = s.announcement;
+  } else {
+    annBox.classList.add("hidden");
+  }
+}
+
+function goToBooking() {
+  if (!customer) {
+    openCustomerProfileModal(() => showPage("booking"));
+  } else {
+    showPage("booking");
+  }
+}
+
+/* =========================================================
+   6. MÜŞTERİ PROFİLİ & İZİNLİ NUMARA (WHITELIST)
+   ========================================================= */
+function openCustomerProfileModal(afterSave) {
+  openModal(`
+    <div class="modal-header">
+      <h3>Müşteri Bilgileri</h3>
+      <button class="close-x" onclick="closeModal()">×</button>
+    </div>
+    <p style="font-size:13px; color:var(--muted); margin-bottom:8px;">Randevu alabilmek için bilgilerinizi bir kez girmeniz yeterlidir.</p>
+    <label>Ad Soyad</label>
+    <input id="custNameIn" value="${customer ? customer.name : ""}" placeholder="Örn: Ali Yılmaz" />
+    <label>Cep Telefonu</label>
+    <input id="custPhoneIn" type="tel" value="${customer ? customer.phone : ""}" placeholder="05XX XXX XX XX" />
+    <button class="btn btn-gold" style="margin-top:14px;" id="saveCustBtn">Kaydet ve Devam Et</button>
+  `);
+  document.getElementById("saveCustBtn").onclick = () => {
+    const name = document.getElementById("custNameIn").value.trim();
+    const phone = normalizePhone(document.getElementById("custPhoneIn").value);
+    if (!name || phone.length < 10) return toast("Lütfen geçerli ad soyad ve telefon girin.");
+    customer = { name, phone };
+    localStorage.setItem("barber_customer", JSON.stringify(customer));
+    renderHome();
+    closeModal();
+    if (afterSave) afterSave();
+  };
+}
+
+function isPhoneWhitelisted(phone) {
+  const rec = state.whitelist && state.whitelist[phone];
+  return !!(rec && rec.active !== false);
+}
+
+function requestWhitelistAccess() {
+  if (!customer) return openCustomerProfileModal();
+  savePath(`whitelistRequests/${customer.phone}`, {
+    name: customer.name,
+    phone: customer.phone,
+    createdAt: Date.now()
+  });
+  closeModal();
+  toast("Kayıt izin talebiniz berbere iletildi. Onaylandığında randevu alabilirsiniz.");
+}
+
+/* =========================================================
+   7. MÜŞTERİ TAKVİMİ (GÜNLÜK / HAFTALIK / AYLIK + SWIPE)
+   ========================================================= */
+function setCalendarView(v) {
+  currentCalView = v;
+  ["day", "week", "month"].forEach(k => {
+    document.getElementById("viewBtn-" + k).classList.toggle("active", k === v);
+    document.getElementById("calView-" + k).classList.toggle("hidden", k !== v);
+  });
+  renderBookingView();
+}
+
+function renderBookingView() {
+  const { openDays } = getSlidingWindowDates();
+  document.getElementById("windowInfoBadge").textContent = `${state.settings.openWeeks} haftalık program açık`;
+
+  if (currentCalView === "day") renderDayView(openDays);
+  if (currentCalView === "week") renderWeekView(openDays);
+  if (currentCalView === "month") renderMonthView(openDays);
+}
+
+function stepOpenDay(dir) {
+  const { openDays } = getSlidingWindowDates();
+  const idx = openDays.indexOf(selectedDateStr);
+  const next = idx + dir;
+  if (next >= 0 && next < openDays.length) {
+    selectedDateStr = openDays[next];
+    renderBookingView();
+  }
+}
+
+function renderDayView(openDays) {
+  const titleEl = document.getElementById("dayViewTitle");
+  const tabsEl = document.getElementById("customerChairTabs");
+  const gridEl = document.getElementById("customerSlotsGrid");
+
+  if (!openDays.length) {
+    titleEl.textContent = "Açık Gün Bulunamadı";
+    tabsEl.innerHTML = "";
+    gridEl.innerHTML = `<p style="color:var(--muted); grid-column:1/-1;">Şu an randevuya açık çalışma günü bulunmuyor.</p>`;
+    return;
+  }
+  if (!openDays.includes(selectedDateStr)) selectedDateStr = openDays[0];
+
+  titleEl.textContent = formatDateTR(selectedDateStr);
+  const cfg = getDayConfig(selectedDateStr);
+  const activeChairs = Math.min(5, Math.max(1, Number(cfg.chairs || 1)));
+  if (selectedChairIdx >= activeChairs) selectedChairIdx = 0;
+
+  tabsEl.innerHTML = "";
+  for (let i = 0; i < activeChairs; i++) {
+    const btn = document.createElement("button");
+    btn.className = "chair-tab" + (i === selectedChairIdx ? " active" : "");
+    btn.textContent = state.chairs[i] || `Koltuk ${i + 1}`;
+    btn.onclick = () => { selectedChairIdx = i; renderDayView(openDays); };
+    tabsEl.appendChild(btn);
+  }
+
+  const slots = generateSlots(cfg.start, cfg.end);
+  const dayAppts = getAppointmentsFor(selectedDateStr, selectedChairIdx);
+  const now = new Date();
+
+  gridEl.innerHTML = "";
+  slots.forEach(sl => {
+    const appt = dayAppts[sl.start];
+    const slotDate = parseDate(selectedDateStr);
+    const [hh, mm] = sl.start.split(":").map(Number);
+    slotDate.setHours(hh, mm, 0, 0);
+    const isPast = slotDate < now;
+
+    const btn = document.createElement("button");
+    let cls = "slot free";
+    let statusTxt = "Müsait";
+
+    if (appt && appt.status !== "rejected") {
+      const isMine = customer && appt.phone === customer.phone;
+      if (isMine) {
+        cls = "slot mine";
+        statusTxt = appt.status === "approved" ? `Sizin (${appt.forWhom})` : `Onay Bekliyor (${appt.forWhom})`;
+      } else {
+        cls = appt.status === "pending" ? "slot pending" : "slot booked";
+        statusTxt = appt.status === "pending" ? "Onay Bekliyor" : "Dolu";
+      }
+    } else if (isPast) {
+      cls = "slot booked";
+      statusTxt = "Geçti";
+    }
+
+    btn.className = cls;
+    btn.innerHTML = `<span class="slot-time">${sl.label}</span><span class="slot-status">${statusTxt}</span>`;
+
+    if (!isPast && (!appt || appt.status === "rejected")) {
+      btn.onclick = () => openBookSlotModal(selectedDateStr, selectedChairIdx, sl.start, sl.label);
+    }
+    gridEl.appendChild(btn);
+  });
+}
+
+function renderWeekView(openDays) {
+  const el = document.getElementById("weeklyList");
+  el.innerHTML = openDays.map(ds => {
+    const cfg = getDayConfig(ds);
+    return `
+      <div class="week-item" onclick="selectedDateStr='${ds}'; setCalendarView('day')" style="cursor:pointer;">
+        <div>
+          <strong>${formatDateTR(ds)}</strong>
+          <div style="font-size:12px; color:var(--muted);">${cfg.start} - ${cfg.end} • ${cfg.chairs} Koltuk</div>
+        </div>
+        <span style="color:var(--gold); font-weight:700;">Seç →</span>
+      </div>`;
+  }).join("") || `<p style="color:var(--muted);">Açık gün yok.</p>`;
+}
+
+function changeMonth(delta) {
+  monthCursor.setMonth(monthCursor.getMonth() + delta);
+  renderBookingView();
+}
+
+function renderMonthView(openDays) {
+  const y = monthCursor.getFullYear(), m = monthCursor.getMonth();
+  document.getElementById("monthViewTitle").textContent = `${MONTH_NAMES[m]} ${y}`;
+  const grid = document.getElementById("monthGrid");
+  grid.innerHTML = ["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"].map(d => `<div class="month-head">${d}</div>`).join("");
+
+  const first = new Date(y, m, 1);
+  const startOffset = (first.getDay() + 6) % 7;
+  for (let i = 0; i < startOffset; i++) grid.innerHTML += `<div></div>`;
+
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ds = toDateStr(new Date(y, m, d));
+    const isOpen = openDays.includes(ds);
+    const isSel = ds === selectedDateStr;
+    grid.innerHTML += `
+      <button class="month-day ${isOpen ? "open" : "closed"} ${isSel ? "selected" : ""}"
+        onclick="selectedDateStr='${ds}'; setCalendarView('day')">${d}</button>`;
+  }
+}
+
+// Dokunmatik Sağa/Sola Kaydırma (Swipe)
+let touchStartX = 0;
+const swipeEl = document.getElementById("swipeArea");
+swipeEl.addEventListener("touchstart", e => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+swipeEl.addEventListener("touchend", e => {
+  const dx = e.changedTouches[0].screenX - touchStartX;
+  if (Math.abs(dx) > 55) stepOpenDay(dx < 0 ? 1 : -1);
+}, { passive: true });
+
+/* =========================================================
+   8. RANDEVU ALMA ("KİMİN İÇİN?" + İZİN KONTROLÜ)
+   ========================================================= */
+function getAppointmentsFor(dateStr, chairIdx) {
+  const map = {};
+  Object.values(state.appointments || {}).forEach(a => {
+    if (a.date === dateStr && Number(a.chairIdx) === Number(chairIdx) && a.status !== "rejected") {
+      map[a.time] = a;
+    }
+  });
+  return map;
+}
+
+function openBookSlotModal(dateStr, chairIdx, time, label) {
+  if (!customer) return openCustomerProfileModal(() => openBookSlotModal(dateStr, chairIdx, time, label));
+
+  if (!isPhoneWhitelisted(customer.phone)) {
+    const canReq = state.settings.allowWhitelistRequests;
+    openModal(`
+      <div class="modal-header">
+        <h3>Kayıtlı Numara Gerekli</h3>
+        <button class="close-x" onclick="closeModal()">×</button>
+      </div>
+      <p style="font-size:14px; color:var(--muted); line-height:1.5;">
+        <strong>${customer.phone}</strong> numarası yetkili listesinde bulunmuyor. Sahte randevuları önlemek için yalnızca berberin onayladığı numaralar randevu alabilir.
+      </p>
+      ${canReq ? `<button class="btn btn-gold" style="margin-top:14px;" onclick="requestWhitelistAccess()">Kayıt İzni İste</button>` : ""}
+    `);
+    return;
+  }
+
+  let selectedFor = "Kendime";
+  const options = ["Kendime", "Oğluma / Çocuğuma", "Kardeşime", "Babama", "Diğer"];
+
+  openModal(`
+    <div class="modal-header">
+      <h3>Randevu Talebi</h3>
+      <button class="close-x" onclick="closeModal()">×</button>
+    </div>
+    <div style="font-size:14px; color:var(--muted); margin-bottom:10px;">
+      📅 <strong>${formatDateTR(dateStr)}</strong><br/>
+      ⏰ <strong>${label}</strong> • 💺 <strong>${state.chairs[chairIdx] || "Koltuk " + (chairIdx+1)}</strong>
+    </div>
+    <label>Bu randevuyu kimin için alıyorsunuz?</label>
+    <div class="chips" id="forWhomChips">
+      ${options.map(o => `<button class="chip ${o===selectedFor?"active":""}" data-val="${o}">${o}</button>`).join("")}
+    </div>
+    <div id="guestNameWrap" class="hidden">
+      <label>Gelecek Kişinin Adı (İsteğe Bağlı)</label>
+      <input id="guestNameIn" placeholder="Örn: Kerem" />
+    </div>
+    <button class="btn btn-gold" style="margin-top:14px;" id="confirmBookBtn">Randevu Talep Et</button>
+  `);
+
+  document.querySelectorAll("#forWhomChips .chip").forEach(ch => {
+    ch.onclick = () => {
+      selectedFor = ch.dataset.val;
+      document.querySelectorAll("#forWhomChips .chip").forEach(x => x.classList.toggle("active", x === ch));
+      document.getElementById("guestNameWrap").classList.toggle("hidden", selectedFor === "Kendime");
+    };
+  });
+
+  document.getElementById("confirmBookBtn").onclick = () => {
+    const guestName = document.getElementById("guestNameIn")?.value.trim() || "";
+    const id = "apt_" + Date.now() + "_" + Math.floor(Math.random() * 999);
+    const status = state.settings.autoApprove ? "approved" : "pending";
+    savePath(`appointments/${id}`, {
+      id,
+      date: dateStr,
+      time,
+      label,
+      chairIdx,
+      chairName: state.chairs[chairIdx] || `Koltuk ${chairIdx + 1}`,
+      name: customer.name,
+      phone: customer.phone,
+      forWhom: selectedFor,
+      guestName,
+      status,
+      createdAt: Date.now()
+    });
+    closeModal();
+    toast(status === "approved" ? "Randevunuz onaylandı!" : "Randevu talebiniz berbere iletildi.");
+  };
+}
+
+/* =========================================================
+   9. MÜŞTERİNİN KENDİ RANDEVULARI & İPTAL POLİTİKASI
+   ========================================================= */
+function canCustomerCancel(appt) {
+  const pol = state.settings.cancelPolicy;
+  if (pol === "none") return false;
+  const apptDate = parseDate(appt.date);
+  const [hh, mm] = appt.time.split(":").map(Number);
+  apptDate.setHours(hh, mm, 0, 0);
+  const now = new Date();
+  if (apptDate <= now) return false;
+  if (pol === "no_same_day") return appt.date !== toDateStr(now);
+  if (pol === "hours_before") {
+    const diffHours = (apptDate - now) / 3600000;
+    return diffHours >= Number(state.settings.cancelHours || 3);
+  }
+  return false;
+}
+
+function renderMyAppts() {
+  const el = document.getElementById("myApptsList");
+  if (!customer) {
+    el.innerHTML = `<div class="card"><p style="color:var(--muted);">Randevularınızı görmek için telefon numaranızı girin.</p><button class="btn btn-gold" style="margin-top:10px;" onclick="openCustomerProfileModal(renderMyAppts)">Giriş Yap</button></div>`;
+    return;
+  }
+  const mine = Object.values(state.appointments || {})
+    .filter(a => a.phone === customer.phone)
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+
+  if (!mine.length) {
+    el.innerHTML = `<div class="card"><p style="color:var(--muted);">Henüz randevunuz bulunmuyor.</p></div>`;
+    return;
+  }
+
+  el.innerHTML = mine.map(a => {
+    const pillCls = a.status === "approved" ? "pill-approved" : a.status === "rejected" ? "pill-rejected" : "pill-pending";
+    const pillTxt = a.status === "approved" ? "Onaylandı" : a.status === "rejected" ? "Reddedildi" : "Onay Bekliyor";
+    const canCancel = a.status !== "rejected" && canCustomerCancel(a);
+    return `
+      <div class="card">
+        <div class="row-between">
+          <strong>${formatDateTR(a.date)} • ${a.label}</strong>
+          <span class="pill ${pillCls}">${pillTxt}</span>
+        </div>
+        <div style="font-size:13px; color:var(--muted); margin-top:6px;">
+          💺 ${a.chairName} • 👤 ${a.forWhom}${a.guestName ? " (" + a.guestName + ")" : ""}
+        </div>
+        ${canCancel ? `<button class="btn btn-red btn-sm" style="margin-top:10px;" onclick="cancelMyAppt('${a.id}')">Randevuyu İptal Et</button>` : ""}
+      </div>`;
+  }).join("");
+}
+
+function cancelMyAppt(id) {
+  if (!confirm("Bu randevuyu iptal etmek istediğinize emin misiniz?")) return;
+  savePath(`appointments/${id}`, null);
+  toast("Randevunuz iptal edildi.");
+}
+
+/* =========================================================
+   10. ADMİN GİRİŞ & PANEL
+   ========================================================= */
+function openAdminOrLogin() {
+  if (isAdmin) return showPage("admin");
+  openModal(`
+    <div class="modal-header">
+      <h3>Yetkili Girişi</h3>
+      <button class="close-x" onclick="closeModal()">×</button>
+    </div>
+    ${IS_DEMO ? `<p style="font-size:12px; color:var(--gold); margin-bottom:8px;">Demo Modu: Şifre alanına <strong>1234</strong> yazarak girebilirsiniz.</p>` : ""}
+    ${!IS_DEMO ? `<label>E-posta</label><input id="admEmail" type="email" placeholder="berber@ornek.com" />` : ""}
+    <label>Şifre</label>
+    <input id="admPass" type="password" placeholder="••••••" />
+    <button class="btn btn-gold" style="margin-top:14px;" onclick="doAdminLogin()">Giriş Yap</button>
+  `);
+}
+
+function doAdminLogin() {
+  const pass = document.getElementById("admPass").value;
+  if (IS_DEMO) {
+    if (pass === "1234") {
+      isAdmin = true;
+      localStorage.setItem("barber_demo_admin", "1");
+      closeModal();
+      showPage("admin");
+    } else toast("Demo şifresi: 1234");
+  } else {
+    const email = document.getElementById("admEmail").value.trim();
+    auth.signInWithEmailAndPassword(email, pass)
+      .then(() => { closeModal(); showPage("admin"); })
+      .catch(e => toast("Giriş hatası: " + e.message));
+  }
+}
+
+function adminLogout() {
+  if (IS_DEMO) {
+    isAdmin = false;
+    localStorage.removeItem("barber_demo_admin");
+    showPage("home");
+  } else {
+    auth.signOut().then(() => showPage("home"));
+  }
+}
+
+function setAdminTab(tab) {
+  currentAdminTab = tab;
+  ["pending", "calendar", "whitelist", "schedule", "settings"].forEach(t => {
+    document.getElementById("atab-" + t).classList.toggle("active", t === tab);
+    document.getElementById("adminPane-" + t).classList.toggle("hidden", t !== tab);
+  });
+  renderAdminActiveTab();
+}
+
+function renderAdminActiveTab() {
+  if (currentAdminTab === "pending") renderAdminPending();
+  if (currentAdminTab === "calendar") renderAdminCalendar();
+  if (currentAdminTab === "whitelist") renderAdminWhitelist();
+  if (currentAdminTab === "schedule") renderAdminSchedule();
+  if (currentAdminTab === "settings") renderAdminSettings();
+}
+
+function updateBadgesAndSound() {
+  const pendingAppts = Object.values(state.appointments || {}).filter(a => a.status === "pending").length;
+  const pendingReqs = Object.keys(state.whitelistRequests || {}).length;
+  const total = pendingAppts + pendingReqs;
+
+  const badge = document.getElementById("adminBadge");
+  badge.textContent = total;
+  badge.classList.toggle("hidden", !isAdmin || total === 0);
+
+  document.getElementById("tabPendingCount").textContent = pendingAppts ? `(${pendingAppts})` : "";
+  document.getElementById("tabReqCount").textContent = pendingReqs ? `(${pendingReqs})` : "";
+
+  if (isAdmin && total > lastPendingCount) playChime();
+  lastPendingCount = total;
+}
+
+function playChime() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine"; osc.frequency.setValueAtTime(880, ctx.currentTime);
+    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.4);
+  } catch (e) {}
+}
+
+function sendWhatsApp(phone, msg) {
+  let clean = normalizePhone(phone);
+  if (clean.startsWith("0")) clean = "90" + clean.slice(1);
+  else if (!clean.startsWith("90")) clean = "90" + clean;
+  window.open(`https://wa.me/${clean}?text=${encodeURIComponent(msg)}`, "_blank");
+}
+
+/* --- Admin Tab 1: Onay Bekleyenler --- */
+function renderAdminPending() {
+  const el = document.getElementById("adminPane-pending");
+  const list = Object.values(state.appointments || {})
+    .filter(a => a.status === "pending")
+    .sort((a, b) => a.createdAt - b.createdAt);
+
+  if (!list.length) {
+    el.innerHTML = `<div class="card"><p style="color:var(--muted);">Şu an onay bekleyen randevu talebi yok.</p></div>`;
+    return;
+  }
+
+  el.innerHTML = list.map(a => `
+    <div class="card">
+      <div class="row-between">
+        <strong>${a.name}</strong>
+        <span class="pill pill-pending">Onay Bekliyor</span>
+      </div>
+      <div style="font-size:13px; color:var(--muted); margin:6px 0;">
+        📞 <a href="tel:${a.phone}" style="color:var(--gold);">${a.phone}</a><br/>
+        📅 ${formatDateTR(a.date)} • ⏰ ${a.label}<br/>
+        💺 ${a.chairName} • 👤 ${a.forWhom}${a.guestName ? " (" + a.guestName + ")" : ""}
+      </div>
+      <div class="row" style="margin-top:10px; flex-wrap:wrap;">
+        <button class="btn btn-green btn-sm" onclick="adminSetStatus('${a.id}','approved')">✓ Onayla</button>
+        <button class="btn btn-red btn-sm" onclick="adminSetStatus('${a.id}','rejected')">✕ Reddet</button>
+        <button class="btn btn-blue btn-sm" onclick="openMoveApptModal('${a.id}')">⇄ Taşı</button>
+        <button class="btn btn-ghost btn-sm" onclick="sendWhatsApp('${a.phone}','Merhaba ${a.name}, ${formatDateTR(a.date)} saat ${a.label} (${a.chairName}) randevunuz ONAYLANMIŞTIR.')">WhatsApp</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function adminSetStatus(id, status) {
+  savePath(`appointments/${id}/status`, status);
+  toast(status === "approved" ? "Randevu onaylandı." : "Randevu reddedildi.");
+}
+
+/* --- Admin Tab 2: 1 Yıllık Takvim & Manuel Randevu --- */
+function renderAdminCalendar() {
+  const ds = document.getElementById("adminCalDate").value || toDateStr(new Date());
+  const cfg = getDayConfig(ds);
+  const activeChairs = Math.min(5, Math.max(1, Number(cfg.chairs || 1)));
+  if (adminSelectedChairIdx >= activeChairs) adminSelectedChairIdx = 0;
+
+  const tabsEl = document.getElementById("adminChairTabs");
+  tabsEl.innerHTML = "";
+  for (let i = 0; i < activeChairs; i++) {
+    const btn = document.createElement("button");
+    btn.className = "chair-tab" + (i === adminSelectedChairIdx ? " active" : "");
+    btn.textContent = state.chairs[i] || `Koltuk ${i + 1}`;
+    btn.onclick = () => { adminSelectedChairIdx = i; renderAdminCalendar(); };
+    tabsEl.appendChild(btn);
+  }
+
+  const gridEl = document.getElementById("adminSlotsGrid");
+  if (!cfg.open) {
+    gridEl.innerHTML = `<p style="color:var(--muted); grid-column:1/-1;">Bu gün kapalı görünüyor. Saat & Koltuk sekmesinden açabilirsiniz.</p>`;
+    return;
+  }
+
+  const slots = generateSlots(cfg.start, cfg.end);
+  const dayAppts = getAppointmentsFor(ds, adminSelectedChairIdx);
+  gridEl.innerHTML = "";
+
+  slots.forEach(sl => {
+    const appt = dayAppts[sl.start];
+    const btn = document.createElement("button");
+    if (appt) {
+      btn.className = appt.status === "pending" ? "slot pending" : "slot mine";
+      btn.innerHTML = `<span class="slot-time">${sl.label}</span><span class="slot-status">${appt.name} (${appt.forWhom})</span>`;
+      btn.onclick = () => openAdminApptDetail(appt.id);
+    } else {
+      btn.className = "slot free";
+      btn.innerHTML = `<span class="slot-time">${sl.label}</span><span class="slot-status">+ Manuel Ekle</span>`;
+      btn.onclick = () => openAdminManualAdd(ds, adminSelectedChairIdx, sl.start, sl.label);
+    }
+    gridEl.appendChild(btn);
+  });
+}
+
+function openAdminManualAdd(dateStr, chairIdx, time, label) {
+  openModal(`
+    <div class="modal-header">
+      <h3>Manuel Randevu Ekle</h3>
+      <button class="close-x" onclick="closeModal()">×</button>
+    </div>
+    <p style="font-size:13px; color:var(--muted);">${formatDateTR(dateStr)} • ${label} • ${state.chairs[chairIdx]}</p>
+    <label>Müşteri Ad Soyad</label>
+    <input id="manName" placeholder="Örn: Hasan Kaya" />
+    <label>Telefon (İsteğe Bağlı)</label>
+    <input id="manPhone" placeholder="05XX..." />
+    <label>Not / Kimin İçin</label>
+    <input id="manFor" value="Telefonla Randevu" />
+    <button class="btn btn-gold" style="margin-top:14px;" id="manSaveBtn">Onaylı Olarak Kaydet</button>
+  `);
+  document.getElementById("manSaveBtn").onclick = () => {
+    const name = document.getElementById("manName").value.trim();
+    if (!name) return toast("İsim yazın.");
+    const phone = normalizePhone(document.getElementById("manPhone").value);
+    const forWhom = document.getElementById("manFor").value.trim() || "Kendime";
+    const id = "apt_" + Date.now();
+    savePath(`appointments/${id}`, {
+      id, date: dateStr, time, label, chairIdx,
+      chairName: state.chairs[chairIdx] || `Koltuk ${chairIdx + 1}`,
+      name, phone, forWhom, guestName: "", status: "approved", createdAt: Date.now()
+    });
+    closeModal();
+    toast("Manuel randevu eklendi.");
+  };
+}
+
+function openAdminApptDetail(id) {
+  const a = state.appointments[id];
+  if (!a) return;
+  openModal(`
+    <div class="modal-header">
+      <h3>Randevu Detayı</h3>
+      <button class="close-x" onclick="closeModal()">×</button>
+    </div>
+    <p style="font-size:14px; line-height:1.6;">
+      <strong>${a.name}</strong><br/>
+      📞 ${a.phone || "Telefon yok"}<br/>
+      📅 ${formatDateTR(a.date)} • ⏰ ${a.label}<br/>
+      💺 ${a.chairName} • 👤 ${a.forWhom}${a.guestName ? " (" + a.guestName + ")" : ""}
+    </p>
+    <div style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
+      ${a.status === "pending" ? `<button class="btn btn-green" onclick="adminSetStatus('${a.id}','approved'); closeModal()">✓ Onayla</button>` : ""}
+      <button class="btn btn-blue" onclick="openMoveApptModal('${a.id}')">⇄ Saat / Koltuk Taşı</button>
+      ${a.phone ? `<button class="btn btn-ghost" onclick="sendWhatsApp('${a.phone}','Merhaba ${a.name}, ${formatDateTR(a.date)} saat ${a.label} (${a.chairName}) randevunuz hakkında bilgi vermek istedik.')">WhatsApp Mesaj At</button>` : ""}
+      <button class="btn btn-red" onclick="if(confirm('Randevuyu silmek istiyor musunuz?')){savePath('appointments/${a.id}',null); closeModal();}">Randevuyu Sil</button>
+    </div>
+  `);
+}
+
+function openMoveApptModal(id) {
+  const a = state.appointments[id];
+  if (!a) return;
+  openModal(`
+    <div class="modal-header">
+      <h3>Randevuyu Taşı</h3>
+      <button class="close-x" onclick="closeModal()">×</button>
+    </div>
+    <label>Yeni Tarih</label>
+    <input type="date" id="mvDate" value="${a.date}" />
+    <label>Yeni Saat (30 dk katları)</label>
+    <input type="time" id="mvTime" step="1800" value="${a.time}" />
+    <label>Yeni Koltuk</label>
+    <select id="mvChair">
+      ${state.chairs.map((c, i) => `<option value="${i}" ${i===Number(a.chairIdx)?"selected":""}>${c}</option>`).join("")}
+    </select>
+    <button class="btn btn-gold" style="margin-top:14px;" id="mvSaveBtn">Kaydet ve Güncelle</button>
+  `);
+  document.getElementById("mvSaveBtn").onclick = () => {
+    const newDate = document.getElementById("mvDate").value;
+    const newTime = document.getElementById("mvTime").value;
+    const newChair = Number(document.getElementById("mvChair").value);
+    const [h, m] = newTime.split(":").map(Number);
+    const endMin = h * 60 + m + 30;
+    const newLabel = `${newTime} - ${String(Math.floor(endMin/60)).padStart(2,"0")}:${String(endMin%60).padStart(2,"0")}`;
+
+    savePath(`appointments/${id}`, {
+      ...a,
+      date: newDate,
+      time: newTime,
+      label: newLabel,
+      chairIdx: newChair,
+      chairName: state.chairs[newChair] || `Koltuk ${newChair + 1}`,
+      status: "approved"
+    });
+    closeModal();
+    toast("Randevu taşındı.");
+    if (a.phone && confirm("Müşteriye yeni saatini WhatsApp'tan göndermek ister misiniz?")) {
+      sendWhatsApp(a.phone, `Merhaba ${a.name}, randevunuz ${formatDateTR(newDate)} saat ${newLabel} (${state.chairs[newChair]}) olarak güncellenmiştir.`);
+    }
+  };
+}
+
+/* --- Admin Tab 3: İzinli Numaralar --- */
+function renderAdminWhitelist() {
+  const reqBox = document.getElementById("whitelistRequestsBox");
+  const reqs = Object.values(state.whitelistRequests || {});
+  reqBox.innerHTML = reqs.length ? `
+    <div class="card" style="border-color:var(--gold);">
+      <h4 style="color:var(--gold); margin-bottom:8px;">Bekleyen Kayıt Talepleri (${reqs.length})</h4>
+      ${reqs.map(r => `
+        <div class="row-between" style="padding:8px 0; border-bottom:1px solid var(--border);">
+          <div><strong>${r.name}</strong><div style="font-size:12px; color:var(--muted);">${r.phone}</div></div>
+          <div class="row">
+            <button class="btn btn-green btn-sm" onclick="approveWhitelistReq('${r.phone}','${r.name}')">Onayla</button>
+            <button class="btn btn-red btn-sm" onclick="savePath('whitelistRequests/${r.phone}',null)">Reddet</button>
+          </div>
+        </div>
+      `).join("")}
+    </div>` : "";
+
+  const listEl = document.getElementById("whitelistList");
+  const entries = Object.entries(state.whitelist || {});
+  listEl.innerHTML = entries.map(([ph, info]) => `
+    <div class="row-between" style="padding:8px 0; border-bottom:1px solid var(--border);">
+      <div>
+        <strong>${info.name}</strong>
+        <div style="font-size:12px; color:var(--muted);">${ph} • ${info.active === false ? "Engelli" : "Aktif"}</div>
+      </div>
+      <div class="row">
+        <button class="btn btn-ghost btn-sm" onclick="savePath('whitelist/${ph}/active', ${info.active === false ? "true" : "false"})">
+          ${info.active === false ? "Aç" : "Engelle"}
+        </button>
+        <button class="btn btn-red btn-sm" onclick="savePath('whitelist/${ph}', null)">Sil</button>
+      </div>
+    </div>
+  `).join("") || `<p style="color:var(--muted); font-size:13px;">Henüz kayıtlı numara yok.</p>`;
+}
+
+function adminAddWhitelist() {
+  const name = document.getElementById("wlName").value.trim();
+  const phone = normalizePhone(document.getElementById("wlPhone").value);
+  if (!name || phone.length < 10) return toast("Geçerli ad ve telefon girin.");
+  savePath(`whitelist/${phone}`, { name, active: true });
+  document.getElementById("wlName").value = "";
+  document.getElementById("wlPhone").value = "";
+  toast("İzinli listeye eklendi.");
+}
+
+function approveWhitelistReq(phone, name) {
+  savePath(`whitelist/${phone}`, { name, active: true });
+  savePath(`whitelistRequests/${phone}`, null);
+  toast(`${name} izinli listeye eklendi.`);
+}
+
+/* --- Admin Tab 4: Saat & Koltuk --- */
+function renderAdminSchedule() {
+  document.getElementById("chairNamesInputs").innerHTML = [0,1,2,3,4].map(i => `
+    <label>Koltuk ${i+1} Usta Adı</label>
+    <input id="chName_${i}" value="${state.chairs[i] || ""}" />
+  `).join("");
+
+  const order = [1,2,3,4,5,6,0]; // Pzt -> Paz
+  document.getElementById("weeklyTemplateInputs").innerHTML = order.map(dow => {
+    const d = state.weeklyTemplate[dow];
+    return `
+      <div style="padding:10px 0; border-bottom:1px solid var(--border);">
+        <div class="row-between">
+          <strong>${DAY_NAMES[dow]}</strong>
+          <select id="wt_open_${dow}" style="width:auto; padding:5px 8px;">
+            <option value="1" ${d.open?"selected":""}>Açık</option>
+            <option value="0" ${!d.open?"selected":""}>Kapalı</option>
+          </select>
+        </div>
+        <div class="row" style="margin-top:6px;">
+          <input type="time" id="wt_start_${dow}" value="${d.start}" step="1800" />
+          <input type="time" id="wt_end_${dow}" value="${d.end}" step="1800" />
+          <select id="wt_chairs_${dow}" style="width:95px;">
+            ${[1,2,3,4,5].map(n => `<option value="${n}" ${Number(d.chairs)===n?"selected":""}>${n} Koltuk</option>`).join("")}
+          </select>
+        </div>
+      </div>`;
+  }).join("");
+  loadOverrideForDate();
+}
+
+function saveChairNames() {
+  const arr = [0,1,2,3,4].map(i => document.getElementById("chName_" + i).value.trim() || `Koltuk ${i+1}`);
+  savePath("chairs", arr);
+  toast("Koltuk isimleri kaydedildi.");
+}
+
+function saveWeeklyTemplate() {
+  const tpl = {};
+  [0,1,2,3,4,5,6].forEach(dow => {
+    tpl[dow] = {
+      open: document.getElementById(`wt_open_${dow}`).value === "1",
+      start: document.getElementById(`wt_start_${dow}`).value,
+      end: document.getElementById(`wt_end_${dow}`).value,
+      chairs: Number(document.getElementById(`wt_chairs_${dow}`).value)
+    };
+  });
+  savePath("weeklyTemplate", tpl);
+  toast("Haftalık şablon kaydedildi.");
+}
+
+function loadOverrideForDate() {
+  const ds = document.getElementById("overrideDate").value;
+  if (!ds) return;
+  const cfg = getDayConfig(ds);
+  document.getElementById("ovOpen").value = cfg.open ? "1" : "0";
+  document.getElementById("ovChairs").value = cfg.chairs;
+  document.getElementById("ovStart").value = cfg.start;
+  document.getElementById("ovEnd").value = cfg.end;
+}
+
+function saveDateOverride() {
+  const ds = document.getElementById("overrideDate").value;
+  if (!ds) return;
+  savePath(`dateOverrides/${ds}`, {
+    open: document.getElementById("ovOpen").value === "1",
+    chairs: Number(document.getElementById("ovChairs").value),
+    start: document.getElementById("ovStart").value,
+    end: document.getElementById("ovEnd").value
+  });
+  toast(`${formatDateTR(ds)} için özel ayar kaydedildi.`);
+}
+
+function clearDateOverride() {
+  const ds = document.getElementById("overrideDate").value;
+  if (!ds) return;
+  savePath(`dateOverrides/${ds}`, null);
+  toast("Özel ayar kaldırıldı, haftalık şablona dönüldü.");
+}
+
+/* --- Admin Tab 5: Dükkan & Genel Ayarlar --- */
+function renderAdminSettings() {
+  const s = state.settings;
+  document.getElementById("setShopName").value = s.shopName || "";
+  document.getElementById("setAddress").value = s.address || "";
+  document.getElementById("setImg1").value = s.img1 || "";
+  document.getElementById("setImg2").value = s.img2 || "";
+  document.getElementById("setAnnouncement").value = s.announcement || "";
+  document.getElementById("setOpenWeeks").value = s.openWeeks || 2;
+  document.getElementById("setCancelPolicy").value = s.cancelPolicy || "none";
+  document.getElementById("setCancelHours").value = s.cancelHours || 3;
+  document.getElementById("setAllowReq").value = s.allowWhitelistRequests ? "1" : "0";
+  document.getElementById("setAutoApprove").value = s.autoApprove ? "1" : "0";
+  toggleCancelHours();
+}
+
+function toggleCancelHours() {
+  const v = document.getElementById("setCancelPolicy").value;
+  document.getElementById("cancelHoursBox").classList.toggle("hidden", v !== "hours_before");
+}
+
+function saveGeneralSettings() {
+  savePath("settings", {
+    shopName: document.getElementById("setShopName").value.trim() || "Berber",
+    address: document.getElementById("setAddress").value.trim(),
+    img1: document.getElementById("setImg1").value.trim(),
+    img2: document.getElementById("setImg2").value.trim(),
+    announcement: document.getElementById("setAnnouncement").value.trim(),
+    openWeeks: Number(document.getElementById("setOpenWeeks").value),
+    cancelPolicy: document.getElementById("setCancelPolicy").value,
+    cancelHours: Number(document.getElementById("setCancelHours").value || 3),
+    allowWhitelistRequests: document.getElementById("setAllowReq").value === "1",
+    autoApprove: document.getElementById("setAutoApprove").value === "1"
+  });
+  toast("Tüm ayarlar kaydedildi.");
+}
+
+/* =========================================================
+   11. YARDIMCILAR (Modal, Toast, Bildirim İzni)
+   ========================================================= */
+function openModal(html) {
+  document.getElementById("modalContent").innerHTML = html;
+  document.getElementById("modalBackdrop").classList.remove("hidden");
+}
+function closeModal() {
+  document.getElementById("modalBackdrop").classList.add("hidden");
+}
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add("hidden"), 3000);
+}
+
+function requestNotifPermission() {
+  if (!("Notification" in window)) return toast("Bu tarayıcı bildirim desteklemiyor. iPhone'da önce 'Ana Ekrana Ekle' yapmalısınız.");
+  Notification.requestPermission().then(res => {
+    toast(res === "granted" ? "Bildirim izni verildi!" : "Bildirim izni reddedildi.");
+  });
+}
+
+initData();
+</script>
+</body>
+</html>
