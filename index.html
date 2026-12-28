@@ -435,26 +435,16 @@
 /* =========================================================
    1. FIREBASE AYARLARI (Canlıya alırken burayı doldurun)
    ========================================================= */
-const FIREBASE_CONFIG = {
-  apiKey: "BURAYA_API_KEY",
-  authDomain: "BURAYA_AUTH_DOMAIN",
-  databaseURL: "BURAYA_DATABASE_URL",
-  projectId: "BURAYA_PROJECT_ID",
-  storageBucket: "BURAYA_STORAGE_BUCKET",
-  messagingSenderId: "BURAYA_SENDER_ID",
-  appId: "BURAYA_APP_ID"
+  const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyC2CiuFIIc0mZKafdhFmGK9j_gN7Zoiq5k",
+  authDomain: "berber-randevu-7b86d.firebaseapp.com",
+  databaseURL: "https://berber-randevu-7b86d-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "berber-randevu-7b86d",
+  storageBucket: "berber-randevu-7b86d.firebasestorage.app",
+  messagingSenderId: "938564987294",
+  appId: "1:938564987294:web:9a180f7b88a4132a8cce8f"
 };
 
-const IS_DEMO = FIREBASE_CONFIG.apiKey === "BURAYA_API_KEY";
-let db = null, auth = null;
-
-if (!IS_DEMO) {
-  firebase.initializeApp(FIREBASE_CONFIG);
-  db = firebase.database();
-  auth = firebase.auth();
-} else {
-  document.getElementById("demoBanner").classList.remove("hidden");
-}
 
 /* =========================================================
    2. VARSAYILAN VERİ YAPISI
