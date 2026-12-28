@@ -1500,6 +1500,51 @@ function requestNotifPermission() {
 }
 
 initData();
+  const VAPID_KEY = "BGFAsqm9aFWVl4WXCXW1HpUeOlAHU6ULymJgpu9FX5dHTUda1Oe2XlWWDa4A91w4pGmHjD7RHXVBeCwmxqF_NBs";
+let messaging = null;
+
+if (!IS_DEMO && firebase.messaging && firebase.messaging.isSupported()) {
+  try { messaging = firebase.messaging(); } catch (e) {}
+}
+
+async function savePushToken(role, phoneKey) {
+  if (!messaging || IS_DEMO) return;
+  try {
+    const reg = await navigator.serviceWorker.register("/firebase-messaging-sw.js");
+    const token = await messaging.getToken({ vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+    if (!token) return;
+    if (role === "admin") savePath("tokens/admin", token);
+    else if (phoneKey) savePath(`tokens/customers/${phoneKey}`, token);
+  } catch (e) {
+    console.warn("Push token alınamadı:", e);
+  }
+}
+
+async function sendPushNotification(token, title, body) {
+  if (!token) return;
+  try {
+    await fetch("/api/bildirim", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, title, body })
+    });
+  } catch (e) {}
+}
+
+requestNotifPermission = async function() {
+  if (!("Notification" in window)) {
+    return toast("iPhone'da bildirim için önce Paylaş > Ana Ekrana Ekle yapın.");
+  }
+  const res = await Notification.requestPermission();
+  if (res === "granted") {
+    toast("Bildirim izni verildi!");
+    if (isAdmin) await savePushToken("admin");
+    else if (customer && customer.phone) await savePushToken("customer", customer.phone);
+  } else {
+    toast("Bildirim izni reddedildi.");
+  }
+};
+
 </script>
 </body>
 </html>
