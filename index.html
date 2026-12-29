@@ -1162,7 +1162,7 @@ function renderAdminPending() {
   `).join("");
 }
 
-async function adminSetStatus(id, status) {
+  async function adminSetStatus(id, status) {
   savePath(`appointments/${id}/status`, status);
   toast(status === "approved" ? "Randevu onaylandı." : "Randevu reddedildi.");
 
