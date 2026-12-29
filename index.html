@@ -1162,10 +1162,46 @@ function renderAdminPending() {
   `).join("");
 }
 
-function adminSetStatus(id, status) {
+async function adminSetStatus(id, status) {
   savePath(`appointments/${id}/status`, status);
   toast(status === "approved" ? "Randevu onaylandı." : "Randevu reddedildi.");
+
+  try {
+    const apptSnap = await firebase.database().ref(`appointments/${id}`).once("value");
+    const a = apptSnap.val();
+    if (!a || !a.phone) return;
+
+    const cleanPhone = String(a.phone).replace(/\D/g, "");
+    let tokenSnap = await firebase.database().ref(`tokens/customers/${a.phone}`).once("value");
+    let token = tokenSnap.val();
+
+    if (!token && cleanPhone !== a.phone) {
+      tokenSnap = await firebase.database().ref(`tokens/customers/${cleanPhone}`).once("value");
+      token = tokenSnap.val();
+    }
+
+    if (!token) {
+      console.log("Müşteri token bulunamadı:", a.phone);
+      return;
+    }
+
+    const title = status === "approved" ? "Randevunuz Onaylandı ✓" : "Randevunuz Reddedildi";
+    const body = status === "approved"
+      ? `${a.date || ""} saat ${a.label || ""} randevunuz onaylanmıştır.`
+      : `${a.date || ""} saat ${a.label || ""} randevu talebiniz onaylanamadı.`;
+
+    const res = await fetch("/api/bildirim", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, title, body })
+    });
+
+    console.log("Bildirim sonucu:", await res.json());
+  } catch (err) {
+    console.error("Bildirim gönderme hatası:", err);
+  }
 }
+
 
 /* --- Admin Tab 2: 1 Yıllık Takvim & Manuel Randevu --- */
 function renderAdminCalendar() {
