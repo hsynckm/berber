@@ -1154,11 +1154,19 @@ function renderMyAppts() {
   }).join("");
 }
 
-function cancelMyAppt(id) {
+  function cancelMyAppt(id) {
   if (!confirm("Bu randevuyu iptal etmek istediğinize emin misiniz?")) return;
+  const a = state.appointments && state.appointments[id];
   savePath(`appointments/${id}`, null);
   toast("Randevunuz iptal edildi.");
+  if (a) {
+    notifyAdmin(
+      "Randevu İptal Edildi",
+      `${a.name}, ${formatDateTR(a.date)} saat ${a.label} (${a.chairName}) randevusunu iptal etti.`
+    );
+  }
 }
+
 
 /* =========================================================
    10. ADMİN GİRİŞ & PANEL
@@ -1291,24 +1299,14 @@ function renderAdminPending() {
   `).join("");
 }
 
-async function adminSetStatus(id, status) {
-  savePath(`appointments/${id}/status`, status);
-  toast(status === "approved" ? "Randevu onaylandı." : "Randevu reddedildi.");
-
-  if (IS_DEMO) return;
+async function notifyCustomer(phone, title, body) {
+  if (IS_DEMO || !phone) return;
   try {
-    let a = state.appointments && state.appointments[id];
-    if (!a) {
-      const apptSnap = await firebase.database().ref(`barberApp/appointments/${id}`).once("value");
-      a = apptSnap.val();
-    }
-    if (!a || !a.phone) return;
-
-    const cleanPhone = String(a.phone).replace(/\D/g, "");
-    let tokenSnap = await firebase.database().ref(`barberApp/tokens/customers/${a.phone}`).once("value");
+    const cleanPhone = String(phone).replace(/\D/g, "");
+    let tokenSnap = await firebase.database().ref(`barberApp/tokens/customers/${phone}`).once("value");
     let token = tokenSnap.val();
 
-    if (!token && cleanPhone !== a.phone) {
+    if (!token && cleanPhone !== phone) {
       tokenSnap = await firebase.database().ref(`barberApp/tokens/customers/${cleanPhone}`).once("value");
       token = tokenSnap.val();
     }
@@ -1316,28 +1314,72 @@ async function adminSetStatus(id, status) {
       tokenSnap = await firebase.database().ref(`tokens/customers/${cleanPhone}`).once("value");
       token = tokenSnap.val();
     }
-
     if (!token) {
-      console.log("Müşteri token bulunamadı:", a.phone);
+      console.log("Müşteri token bulunamadı:", phone);
       return;
     }
-
-    const title = status === "approved" ? "Randevunuz Onaylandı ✓" : "Randevunuz Reddedildi";
-    const body = status === "approved"
-      ? `${formatDateTR(a.date)} saat ${a.label || ""} randevunuz onaylanmıştır.`
-      : `${formatDateTR(a.date)} saat ${a.label || ""} randevu talebiniz onaylanamadı.`;
 
     const res = await fetch("/api/bildirim", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token, title, body })
     });
-
-    console.log("Bildirim sonucu:", await res.json());
+    console.log("Müşteri bildirim sonucu:", await res.json());
   } catch (err) {
     console.error("Bildirim gönderme hatası:", err);
   }
 }
+
+async function notifyAdmin(title, body) {
+  if (IS_DEMO) return;
+  try {
+    let tokenSnap = await firebase.database().ref("barberApp/tokens/admin").once("value");
+    let token = tokenSnap.val();
+    if (!token) {
+      tokenSnap = await firebase.database().ref("tokens/admin").once("value");
+      token = tokenSnap.val();
+    }
+    if (!token) return;
+
+    await fetch("/api/bildirim", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, title, body })
+    });
+  } catch (err) {
+    console.error("Admin bildirim hatası:", err);
+  }
+}
+
+async function adminSetStatus(id, status) {
+  const a = state.appointments && state.appointments[id];
+  savePath(`appointments/${id}/status`, status);
+  toast(status === "approved" ? "Randevu onaylandı." : "Randevu reddedildi.");
+
+  if (!a || !a.phone) return;
+  const title = status === "approved" ? "Randevunuz Onaylandı ✓" : "Randevunuz Reddedildi";
+  const body = status === "approved"
+    ? `${formatDateTR(a.date)} saat ${a.label || ""} (${a.chairName}) randevunuz onaylanmıştır.`
+    : `${formatDateTR(a.date)} saat ${a.label || ""} randevu talebiniz onaylanamadı.`;
+  await notifyCustomer(a.phone, title, body);
+}
+
+async function adminDeleteAppt(id) {
+  if (!confirm("Randevuyu silmek istiyor musunuz?")) return;
+  const a = state.appointments && state.appointments[id];
+  savePath(`appointments/${id}`, null);
+  closeModal();
+  toast("Randevu silindi.");
+
+  if (a && a.phone) {
+    await notifyCustomer(
+      a.phone,
+      "Randevunuz İptal Edildi",
+      `${formatDateTR(a.date)} saat ${a.label || ""} (${a.chairName}) randevunuz iptal edilmiştir.`
+    );
+  }
+}
+
 
 /* --- Admin Tab 2: 1 Yıllık Takvim & Manuel Randevu --- */
 function stepAdminDay(dir) {
@@ -1408,7 +1450,7 @@ function renderAdminCalendar() {
       btn.className = appt.status === "pending" ? "slot pending" : "slot booked";
       btn.innerHTML = `<span class="slot-time">${sl.label}</span><span class="slot-status">${appt.name} (${appt.forWhom})</span>`;
       btn.onclick = () => openAdminApptDetail(appt.id);
-    } else {
+    <button class="btn btn-red" onclick="adminDeleteAppt('${a.id}')">Randevuyu Sil</button>
       btn.className = "slot free";
       btn.innerHTML = `<span class="slot-time">${sl.label}</span><span class="slot-status">+ Manuel Ekle</span>`;
       btn.onclick = () => openAdminManualAdd(ds, adminSelectedChairIdx, sl.start, sl.label);
@@ -1508,6 +1550,14 @@ function openMoveApptModal(id) {
     });
     closeModal();
     toast("Randevu taşındı.");
+    if (a.phone) {
+  notifyCustomer(
+    a.phone,
+    "Randevunuz Güncellendi ⇄",
+    `Randevunuz ${formatDateTR(newDate)} saat ${newLabel} (${state.chairs[newChair]}) olarak güncellenmiştir.`
+  );
+}
+
     if (a.phone && confirm("Müşteriye yeni saatini WhatsApp'tan göndermek ister misiniz?")) {
       sendWhatsApp(a.phone, `Merhaba ${a.name}, randevunuz ${formatDateTR(newDate)} saat ${newLabel} (${state.chairs[newChair]}) olarak güncellenmiştir.`);
     }
