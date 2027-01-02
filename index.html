@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#111827" />
   <title>Berber Randevu Sistemi</title>
@@ -15,7 +16,6 @@
   <link rel="manifest" href="/manifest.json" />
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 
-
   <style>
     :root {
       --bg: #0f172a;
@@ -25,7 +25,8 @@
       --muted: #94a3b8;
       --gold: #f59e0b;
       --gold-dark: #d97706;
-      --green: #10b981;
+      --green: #22c55e;
+      --yellow: #facc15;
       --red: #ef4444;
       --blue: #3b82f6;
       --border: #334155;
@@ -34,7 +35,8 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 80px; }
     button { cursor: pointer; border: none; font-family: inherit; transition: 0.15s; }
-    button:active { transform: scale(0.98); }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { cursor: not-allowed; }
     input, select, textarea {
       width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border);
       background: #0b1220; color: var(--text); font-size: 15px; outline: none;
@@ -90,6 +92,7 @@
 
     /* View Switcher & Date Bar */
     .seg-control { display: grid; grid-template-columns: repeat(3, 1fr); background: #0b1220; padding: 4px; border-radius: 11px; border: 1px solid var(--border); margin-bottom: 12px; }
+    .seg-control-2 { grid-template-columns: repeat(2, 1fr); }
     .seg-btn { background: transparent; color: var(--muted); padding: 8px; border-radius: 8px; font-size: 13px; font-weight: 700; }
     .seg-btn.active { background: var(--gold); color: #111; }
 
@@ -97,6 +100,18 @@
     .date-title { text-align: center; flex: 1; }
     .date-title h3 { font-size: 17px; }
     .date-title span { font-size: 12px; color: var(--muted); }
+
+    /* Color Legend */
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+      font-size: 12px; color: var(--muted); margin-bottom: 12px;
+      padding: 8px 10px; background: #0b1220; border-radius: 10px; border: 1px solid var(--border);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text); }
+    .dot { width: 10px; height: 10px; border-radius: 99px; display: inline-block; }
+    .dot-green { background: #22c55e; box-shadow: 0 0 6px rgba(34,197,94,0.7); }
+    .dot-yellow { background: #facc15; box-shadow: 0 0 6px rgba(250,204,21,0.7); }
+    .dot-red { background: #ef4444; box-shadow: 0 0 6px rgba(239,68,68,0.7); }
 
     /* Chair Tabs */
     .chair-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
@@ -106,23 +121,45 @@
     }
     .chair-tab.active { background: var(--gold); color: #111; border-color: var(--gold); }
 
-    /* Slots Grid */
+    /* Slots Grid — Belirgin Renkler (Yeşil: Müsait, Sarı: Beklemede, Kırmızı: Dolu/Onaylı) */
     .slots-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
     @media (min-width: 520px) { .slots-grid { grid-template-columns: repeat(3, 1fr); } }
     .slot {
-      padding: 12px 10px; border-radius: 11px; border: 1px solid var(--border);
+      padding: 12px 10px; border-radius: 11px; border: 2px solid var(--border);
       background: #0b1220; text-align: left; display: flex; flex-direction: column; gap: 4px;
+      color: #fff;
     }
-    .slot-time { font-weight: 800; font-size: 14px; }
-    .slot-status { font-size: 12px; font-weight: 600; }
-    .slot.free { border-color: rgba(16,185,129,0.45); background: rgba(16,185,129,0.08); }
-    .slot.free .slot-status { color: var(--green); }
-    .slot.booked { opacity: 0.65; background: rgba(239,68,68,0.08); border-color: rgba(239,68,68,0.35); }
+    .slot-time { font-weight: 800; font-size: 14px; color: #ffffff; }
+    .slot-status { font-size: 12px; font-weight: 700; }
+
+    /* Yeşil - Müsait */
+    .slot.free {
+      border-color: #22c55e;
+      background: rgba(34, 197, 94, 0.18);
+    }
+    .slot.free .slot-status { color: #86efac; }
+
+    /* Sarı - Onay Bekliyor */
+    .slot.pending {
+      border-color: #facc15;
+      background: rgba(250, 204, 21, 0.22);
+    }
+    .slot.pending .slot-status { color: #fde047; }
+
+    /* Kırmızı - Onaylı / Dolu */
+    .slot.booked {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.24);
+    }
     .slot.booked .slot-status { color: #fca5a5; }
-    .slot.pending { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.5); }
-    .slot.pending .slot-status { color: var(--gold); }
-    .slot.mine { border-color: var(--blue); background: rgba(59,130,246,0.16); opacity: 1; }
-    .slot.mine .slot-status { color: #93c5fd; }
+
+    /* Geçmiş Saat */
+    .slot.past {
+      border-color: #334155;
+      background: rgba(51, 65, 85, 0.25);
+      opacity: 0.45;
+    }
+    .slot.past .slot-status { color: #94a3b8; }
 
     /* Weekly / Monthly Grids */
     .week-list { display: flex; flex-direction: column; gap: 8px; }
@@ -136,7 +173,7 @@
       padding: 10px 4px; border-radius: 9px; font-size: 13px; font-weight: 700;
       background: #0b1220; border: 1px solid var(--border); color: var(--text);
     }
-    .month-day.open { border-color: rgba(16,185,129,0.5); background: rgba(16,185,129,0.1); }
+    .month-day.open { border-color: rgba(34,197,94,0.55); background: rgba(34,197,94,0.14); }
     .month-day.closed { opacity: 0.3; pointer-events: none; }
     .month-day.selected { background: var(--gold); color: #111; border-color: var(--gold); }
 
@@ -178,9 +215,10 @@
     .row { display: flex; gap: 8px; align-items: center; }
     .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .pill { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; }
-    .pill-pending { background: rgba(245,158,11,0.2); color: var(--gold); }
-    .pill-approved { background: rgba(16,185,129,0.2); color: var(--green); }
-    .pill-rejected { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    .pill-pending { background: rgba(250,204,21,0.22); color: #fde047; }
+    .pill-approved { background: rgba(34,197,94,0.22); color: #86efac; }
+    .pill-rejected { background: rgba(239,68,68,0.22); color: #fca5a5; }
+    .pill-done { background: rgba(148,163,184,0.2); color: #cbd5e1; }
     .demo-banner { background: #1d4ed8; color: #fff; font-size: 12px; text-align: center; padding: 6px; font-weight: 600; }
   </style>
 </head>
@@ -252,6 +290,12 @@
           <button class="btn btn-ghost btn-sm" onclick="stepOpenDay(1)">▶</button>
         </div>
 
+        <div class="legend">
+          <span class="legend-item"><span class="dot dot-green"></span> Müsait</span>
+          <span class="legend-item"><span class="dot dot-yellow"></span> Onay Bekliyor</span>
+          <span class="legend-item"><span class="dot dot-red"></span> Dolu / Onaylı</span>
+        </div>
+
         <div class="chair-tabs" id="customerChairTabs"></div>
         <div class="slots-grid" id="customerSlotsGrid"></div>
       </div>
@@ -285,6 +329,12 @@
       <h3>Randevularım</h3>
       <button class="btn btn-ghost btn-sm" onclick="openCustomerProfileModal()">Değiştir</button>
     </div>
+
+    <div class="seg-control seg-control-2" id="myApptsTabs">
+      <button class="seg-btn active" id="myTab-active" onclick="setMyApptsTab('active')">Aktif Randevular</button>
+      <button class="seg-btn" id="myTab-past" onclick="setMyApptsTab('past')">Tamamlanmış Randevular</button>
+    </div>
+
     <div id="myApptsList"></div>
   </section>
 
@@ -313,10 +363,28 @@
 
     <!-- Admin Tab 2: 1 Yıllık Takvim & Manuel Randevu -->
     <div id="adminPane-calendar" class="hidden">
-      <div class="card">
-        <label>Tarih Seçin (1 Yıllık Erişim)</label>
-        <input type="date" id="adminCalDate" onchange="renderAdminCalendar()" />
-        <div class="chair-tabs" id="adminChairTabs" style="margin-top:12px;"></div>
+      <div class="card" id="adminSwipeArea">
+        <div class="date-nav">
+          <button class="btn btn-ghost btn-sm" onclick="stepAdminDay(-1)">◀</button>
+          <div class="date-title">
+            <h3 id="adminDayTitle">-</h3>
+            <span>Sola/sağa kaydır veya oklarla gün değiştir</span>
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="stepAdminDay(1)">▶</button>
+        </div>
+
+        <div class="row" style="margin-bottom:12px;">
+          <input type="date" id="adminCalDate" onchange="onAdminDateInput()" style="flex:1;" />
+          <button class="btn btn-ghost btn-sm" onclick="goAdminToday()">Bugün</button>
+        </div>
+
+        <div class="legend">
+          <span class="legend-item"><span class="dot dot-green"></span> Müsait</span>
+          <span class="legend-item"><span class="dot dot-yellow"></span> Onay Bekliyor</span>
+          <span class="legend-item"><span class="dot dot-red"></span> Onaylı / Dolu</span>
+        </div>
+
+        <div class="chair-tabs" id="adminChairTabs"></div>
         <div class="slots-grid" id="adminSlotsGrid"></div>
       </div>
     </div>
@@ -436,9 +504,9 @@
 
 <script>
 /* =========================================================
-   1. FIREBASE AYARLARI (Canlıya alırken burayı doldurun)
+   1. FIREBASE AYARLARI
    ========================================================= */
-  const FIREBASE_CONFIG = {
+const FIREBASE_CONFIG = {
   apiKey: "AIzaSyC2CiuFIIc0mZKafdhFmGK9j_gN7Zoiq5k",
   authDomain: "berber-randevu-7b86d.firebaseapp.com",
   databaseURL: "https://berber-randevu-7b86d-default-rtdb.europe-west1.firebasedatabase.app",
@@ -457,7 +525,6 @@ if (!IS_DEMO) {
 } else {
   document.getElementById("demoBanner").classList.remove("hidden");
 }
-
 
 /* =========================================================
    2. VARSAYILAN VERİ YAPISI
@@ -479,7 +546,6 @@ const DEFAULT_STATE = {
     autoApprove: false
   },
   chairs: ["Ahmet Usta", "Mehmet Usta", "Ali Usta", "Mustafa Usta", "Koltuk 5"],
-  // 1:Pzt ... 6:Cmt, 0:Paz
   weeklyTemplate: {
     1: { open: true, start: "09:00", end: "21:00", chairs: 4 },
     2: { open: true, start: "09:00", end: "21:00", chairs: 4 },
@@ -502,7 +568,9 @@ let isAdmin = false;
 let currentPage = "home";
 let currentAdminTab = "pending";
 let currentCalView = "day";
+let myApptsTab = "active";
 let selectedDateStr = toDateStr(new Date());
+let adminDateStr = toDateStr(new Date());
 let selectedChairIdx = 0;
 let adminSelectedChairIdx = 0;
 let monthCursor = new Date();
@@ -511,7 +579,7 @@ let lastPendingCount = 0;
 let customer = JSON.parse(localStorage.getItem("barber_customer") || "null");
 
 /* =========================================================
-   3. VERİ SENKRONİZASYONU (Firebase veya Demo LocalStorage)
+   3. VERİ SENKRONİZASYONU
    ========================================================= */
 function initData() {
   if (IS_DEMO) {
@@ -587,11 +655,18 @@ function normalizePhone(p) {
   return (p || "").replace(/\D/g, "");
 }
 
-// İçinde bulunulan haftanın Pazartesi'sini ve openWeeks kadar sonraki Pazar'ını döndürür
+function isAppointmentPast(appt) {
+  if (!appt || !appt.date || !appt.time) return false;
+  const d = parseDate(appt.date);
+  const [hh, mm] = appt.time.split(":").map(Number);
+  d.setHours(hh, mm + 30, 0, 0); // Randevu bitiş saatinden sonra geçmiş sayılır
+  return d <= new Date();
+}
+
 function getSlidingWindowDates() {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const dow = today.getDay(); // 0=Paz, 1=Pzt
+  const dow = today.getDay();
   const diffToMon = dow === 0 ? -6 : 1 - dow;
   const monday = new Date(today);
   monday.setDate(today.getDate() + diffToMon);
@@ -601,7 +676,7 @@ function getSlidingWindowDates() {
   endSunday.setDate(monday.getDate() + weeks * 7 - 1);
 
   const openDays = [];
-  const cursor = new Date(today); // Bugünden başla (geçmiş günler kapalı)
+  const cursor = new Date(today);
   while (cursor <= endSunday) {
     const ds = toDateStr(cursor);
     const cfg = getDayConfig(ds);
@@ -657,8 +732,9 @@ function showPage(name) {
   }
   if (name === "myAppts") renderMyAppts();
   if (name === "admin") {
-    document.getElementById("adminCalDate").value = selectedDateStr;
-    document.getElementById("overrideDate").value = selectedDateStr;
+    if (!adminDateStr) adminDateStr = toDateStr(new Date());
+    document.getElementById("adminCalDate").value = adminDateStr;
+    document.getElementById("overrideDate").value = adminDateStr;
     renderAdminActiveTab();
   }
 }
@@ -715,7 +791,7 @@ function openCustomerProfileModal(afterSave) {
   document.getElementById("saveCustBtn").onclick = () => {
     const name = document.getElementById("custNameIn").value.trim();
     const phone = normalizePhone(document.getElementById("custPhoneIn").value);
-    if (!name || phone.length < 10) return ("Lütfen geçerli ad soyad ve telefon girin.");
+    if (!name || phone.length < 10) return toast("Lütfen geçerli ad soyad ve telefon girin.");
     customer = { name, phone };
     localStorage.setItem("barber_customer", JSON.stringify(customer));
     renderHome();
@@ -813,25 +889,30 @@ function renderDayView(openDays) {
     const btn = document.createElement("button");
     let cls = "slot free";
     let statusTxt = "Müsait";
+    let canBook = false;
 
     if (appt && appt.status !== "rejected") {
       const isMine = customer && appt.phone === customer.phone;
-      if (isMine) {
-        cls = "slot mine";
-        statusTxt = appt.status === "approved" ? `Sizin (${appt.forWhom})` : `Onay Bekliyor (${appt.forWhom})`;
+      if (appt.status === "pending") {
+        cls = "slot pending";
+        statusTxt = isMine ? `Sizin • Onay Bekliyor` : "Onay Bekliyor";
       } else {
-        cls = appt.status === "pending" ? "slot pending" : "slot booked";
-        statusTxt = appt.status === "pending" ? "Onay Bekliyor" : "Dolu";
+        cls = "slot booked";
+        statusTxt = isMine ? `Sizin • Onaylandı` : "Dolu";
       }
+      btn.disabled = true;
     } else if (isPast) {
-      cls = "slot booked";
+      cls = "slot past";
       statusTxt = "Geçti";
+      btn.disabled = true;
+    } else {
+      canBook = true;
     }
 
     btn.className = cls;
     btn.innerHTML = `<span class="slot-time">${sl.label}</span><span class="slot-status">${statusTxt}</span>`;
 
-    if (!isPast && (!appt || appt.status === "rejected")) {
+    if (canBook) {
       btn.onclick = () => openBookSlotModal(selectedDateStr, selectedChairIdx, sl.start, sl.label);
     }
     gridEl.appendChild(btn);
@@ -879,7 +960,7 @@ function renderMonthView(openDays) {
   }
 }
 
-// Dokunmatik Sağa/Sola Kaydırma (Swipe)
+// Müşteri Ekranı Dokunmatik Sağa/Sola Kaydırma (Swipe)
 let touchStartX = 0;
 const swipeEl = document.getElementById("swipeArea");
 swipeEl.addEventListener("touchstart", e => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
@@ -889,7 +970,7 @@ swipeEl.addEventListener("touchend", e => {
 }, { passive: true });
 
 /* =========================================================
-   8. RANDEVU ALMA ("KİMİN İÇİN?" + İZİN KONTROLÜ)
+   8. RANDEVU ALMA ("KİMİN İÇİN?" + İZİN & ÇAKIŞMA KONTROLÜ)
    ========================================================= */
 function getAppointmentsFor(dateStr, chairIdx) {
   const map = {};
@@ -903,6 +984,14 @@ function getAppointmentsFor(dateStr, chairIdx) {
 
 function openBookSlotModal(dateStr, chairIdx, time, label) {
   if (!customer) return openCustomerProfileModal(() => openBookSlotModal(dateStr, chairIdx, time, label));
+
+  // Saat kilitli mi anlık kontrol
+  const currentSlotAppt = getAppointmentsFor(dateStr, chairIdx)[time];
+  if (currentSlotAppt && currentSlotAppt.status !== "rejected") {
+    toast("Bu saat şu an dolu veya onay bekliyor.");
+    renderBookingView();
+    return;
+  }
 
   if (!isPhoneWhitelisted(customer.phone)) {
     const canReq = state.settings.allowWhitelistRequests;
@@ -951,6 +1040,15 @@ function openBookSlotModal(dateStr, chairIdx, time, label) {
   });
 
   document.getElementById("confirmBookBtn").onclick = () => {
+    // Kaydetmeden hemen önce çakışma kontrolü
+    const checkAppt = getAppointmentsFor(dateStr, chairIdx)[time];
+    if (checkAppt && checkAppt.status !== "rejected") {
+      closeModal();
+      toast("Bu saat az önce başka bir müşteri tarafından seçildi.");
+      renderBookingView();
+      return;
+    }
+
     const guestName = document.getElementById("guestNameIn")?.value.trim() || "";
     const id = "apt_" + Date.now() + "_" + Math.floor(Math.random() * 999);
     const status = state.settings.autoApprove ? "approved" : "pending";
@@ -974,8 +1072,15 @@ function openBookSlotModal(dateStr, chairIdx, time, label) {
 }
 
 /* =========================================================
-   9. MÜŞTERİNİN KENDİ RANDEVULARI & İPTAL POLİTİKASI
+   9. MÜŞTERİNİN KENDİ RANDEVULARI (AKTİF / TAMAMLANMIŞ)
    ========================================================= */
+function setMyApptsTab(tab) {
+  myApptsTab = tab;
+  document.getElementById("myTab-active").classList.toggle("active", tab === "active");
+  document.getElementById("myTab-past").classList.toggle("active", tab === "past");
+  renderMyAppts();
+}
+
 function canCustomerCancel(appt) {
   const pol = state.settings.cancelPolicy;
   if (pol === "none") return false;
@@ -994,23 +1099,47 @@ function canCustomerCancel(appt) {
 
 function renderMyAppts() {
   const el = document.getElementById("myApptsList");
+  const tabsWrap = document.getElementById("myApptsTabs");
+
   if (!customer) {
+    tabsWrap.classList.add("hidden");
     el.innerHTML = `<div class="card"><p style="color:var(--muted);">Randevularınızı görmek için telefon numaranızı girin.</p><button class="btn btn-gold" style="margin-top:10px;" onclick="openCustomerProfileModal(renderMyAppts)">Giriş Yap</button></div>`;
     return;
   }
-  const mine = Object.values(state.appointments || {})
-    .filter(a => a.phone === customer.phone)
+
+  tabsWrap.classList.remove("hidden");
+  const allMine = Object.values(state.appointments || {}).filter(a => a.phone === customer.phone);
+
+  const activeList = allMine
+    .filter(a => !isAppointmentPast(a) && a.status !== "rejected")
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 
-  if (!mine.length) {
-    el.innerHTML = `<div class="card"><p style="color:var(--muted);">Henüz randevunuz bulunmuyor.</p></div>`;
+  const pastList = allMine
+    .filter(a => isAppointmentPast(a) || a.status === "rejected")
+    .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+
+  document.getElementById("myTab-active").textContent = `Aktif (${activeList.length})`;
+  document.getElementById("myTab-past").textContent = `Tamamlanmış (${pastList.length})`;
+
+  const list = myApptsTab === "active" ? activeList : pastList;
+
+  if (!list.length) {
+    el.innerHTML = `<div class="card"><p style="color:var(--muted);">${myApptsTab === "active" ? "Şu an aktif randevunuz bulunmuyor." : "Tamamlanmış randevu geçmişiniz bulunmuyor."}</p></div>`;
     return;
   }
 
-  el.innerHTML = mine.map(a => {
-    const pillCls = a.status === "approved" ? "pill-approved" : a.status === "rejected" ? "pill-rejected" : "pill-pending";
-    const pillTxt = a.status === "approved" ? "Onaylandı" : a.status === "rejected" ? "Reddedildi" : "Onay Bekliyor";
-    const canCancel = a.status !== "rejected" && canCustomerCancel(a);
+  el.innerHTML = list.map(a => {
+    const past = isAppointmentPast(a);
+    let pillCls = "pill-pending", pillTxt = "Onay Bekliyor";
+    if (a.status === "rejected") {
+      pillCls = "pill-rejected"; pillTxt = "Reddedildi";
+    } else if (past) {
+      pillCls = "pill-done"; pillTxt = "Tamamlandı";
+    } else if (a.status === "approved") {
+      pillCls = "pill-approved"; pillTxt = "Onaylandı";
+    }
+
+    const canCancel = !past && a.status !== "rejected" && canCustomerCancel(a);
     return `
       <div class="card">
         <div class="row-between">
@@ -1162,20 +1291,28 @@ function renderAdminPending() {
   `).join("");
 }
 
-  async function adminSetStatus(id, status) {
+async function adminSetStatus(id, status) {
   savePath(`appointments/${id}/status`, status);
   toast(status === "approved" ? "Randevu onaylandı." : "Randevu reddedildi.");
 
+  if (IS_DEMO) return;
   try {
-    const apptSnap = await firebase.database().ref(`appointments/${id}`).once("value");
-    const a = apptSnap.val();
+    let a = state.appointments && state.appointments[id];
+    if (!a) {
+      const apptSnap = await firebase.database().ref(`barberApp/appointments/${id}`).once("value");
+      a = apptSnap.val();
+    }
     if (!a || !a.phone) return;
 
     const cleanPhone = String(a.phone).replace(/\D/g, "");
-    let tokenSnap = await firebase.database().ref(`tokens/customers/${a.phone}`).once("value");
+    let tokenSnap = await firebase.database().ref(`barberApp/tokens/customers/${a.phone}`).once("value");
     let token = tokenSnap.val();
 
     if (!token && cleanPhone !== a.phone) {
+      tokenSnap = await firebase.database().ref(`barberApp/tokens/customers/${cleanPhone}`).once("value");
+      token = tokenSnap.val();
+    }
+    if (!token) {
       tokenSnap = await firebase.database().ref(`tokens/customers/${cleanPhone}`).once("value");
       token = tokenSnap.val();
     }
@@ -1187,8 +1324,8 @@ function renderAdminPending() {
 
     const title = status === "approved" ? "Randevunuz Onaylandı ✓" : "Randevunuz Reddedildi";
     const body = status === "approved"
-      ? `${a.date || ""} saat ${a.label || ""} randevunuz onaylanmıştır.`
-      : `${a.date || ""} saat ${a.label || ""} randevu talebiniz onaylanamadı.`;
+      ? `${formatDateTR(a.date)} saat ${a.label || ""} randevunuz onaylanmıştır.`
+      : `${formatDateTR(a.date)} saat ${a.label || ""} randevu talebiniz onaylanamadı.`;
 
     const res = await fetch("/api/bildirim", {
       method: "POST",
@@ -1202,10 +1339,44 @@ function renderAdminPending() {
   }
 }
 
-
 /* --- Admin Tab 2: 1 Yıllık Takvim & Manuel Randevu --- */
+function stepAdminDay(dir) {
+  const d = parseDate(adminDateStr || toDateStr(new Date()));
+  d.setDate(d.getDate() + dir);
+  adminDateStr = toDateStr(d);
+  document.getElementById("adminCalDate").value = adminDateStr;
+  renderAdminCalendar();
+}
+
+function goAdminToday() {
+  adminDateStr = toDateStr(new Date());
+  document.getElementById("adminCalDate").value = adminDateStr;
+  renderAdminCalendar();
+}
+
+function onAdminDateInput() {
+  const val = document.getElementById("adminCalDate").value;
+  if (val) {
+    adminDateStr = val;
+    renderAdminCalendar();
+  }
+}
+
+// Yetkili Takvimi Dokunmatik Sağa/Sola Kaydırma (Swipe)
+let adminTouchStartX = 0;
+const adminSwipeEl = document.getElementById("adminSwipeArea");
+adminSwipeEl.addEventListener("touchstart", e => { adminTouchStartX = e.changedTouches[0].screenX; }, { passive: true });
+adminSwipeEl.addEventListener("touchend", e => {
+  const dx = e.changedTouches[0].screenX - adminTouchStartX;
+  if (Math.abs(dx) > 55) stepAdminDay(dx < 0 ? 1 : -1);
+}, { passive: true });
+
 function renderAdminCalendar() {
-  const ds = document.getElementById("adminCalDate").value || toDateStr(new Date());
+  const ds = adminDateStr || document.getElementById("adminCalDate").value || toDateStr(new Date());
+  adminDateStr = ds;
+  document.getElementById("adminCalDate").value = ds;
+  document.getElementById("adminDayTitle").textContent = formatDateTR(ds);
+
   const cfg = getDayConfig(ds);
   const activeChairs = Math.min(5, Math.max(1, Number(cfg.chairs || 1)));
   if (adminSelectedChairIdx >= activeChairs) adminSelectedChairIdx = 0;
@@ -1234,7 +1405,7 @@ function renderAdminCalendar() {
     const appt = dayAppts[sl.start];
     const btn = document.createElement("button");
     if (appt) {
-      btn.className = appt.status === "pending" ? "slot pending" : "slot mine";
+      btn.className = appt.status === "pending" ? "slot pending" : "slot booked";
       btn.innerHTML = `<span class="slot-time">${sl.label}</span><span class="slot-status">${appt.name} (${appt.forWhom})</span>`;
       btn.onclick = () => openAdminApptDetail(appt.id);
     } else {
@@ -1402,7 +1573,7 @@ function renderAdminSchedule() {
     <input id="chName_${i}" value="${state.chairs[i] || ""}" />
   `).join("");
 
-  const order = [1,2,3,4,5,6,0]; // Pzt -> Paz
+  const order = [1,2,3,4,5,6,0];
   document.getElementById("weeklyTemplateInputs").innerHTML = order.map(dow => {
     const d = state.weeklyTemplate[dow];
     return `
@@ -1513,7 +1684,7 @@ function saveGeneralSettings() {
 }
 
 /* =========================================================
-   11. YARDIMCILAR (Modal, Toast, Bildirim İzni)
+   11. YARDIMCILAR (Modal, Toast, Bildirim İzni & Push)
    ========================================================= */
 function openModal(html) {
   document.getElementById("modalContent").innerHTML = html;
@@ -1531,15 +1702,9 @@ function toast(msg) {
   toastTimer = setTimeout(() => t.classList.add("hidden"), 3000);
 }
 
-function requestNotifPermission() {
-  if (!("Notification" in window)) return toast("Bu tarayıcı bildirim desteklemiyor. iPhone'da önce 'Ana Ekrana Ekle' yapmalısınız.");
-  Notification.requestPermission().then(res => {
-    toast(res === "granted" ? "Bildirim izni verildi!" : "Bildirim izni reddedildi.");
-  });
-}
-
 initData();
-  const VAPID_KEY = "BGFAsqm9aFWVl4WXCXW1HpUeOlAHU6ULymJgpu9FX5dHTUda1Oe2XlWWDa4A91w4pGmHjD7RHXVBeCwmxqF_NBs";
+
+const VAPID_KEY = "BGFAsqm9aFWVl4WXCXW1HpUeOlAHU6ULymJgpu9FX5dHTUda1Oe2XlWWDa4A91w4pGmHjD7RHXVBeCwmxqF_NBs";
 let messaging = null;
 
 if (!IS_DEMO && firebase.messaging && firebase.messaging.isSupported()) {
@@ -1570,7 +1735,7 @@ async function sendPushNotification(token, title, body) {
   } catch (e) {}
 }
 
-requestNotifPermission = async function() {
+async function requestNotifPermission() {
   if (!("Notification" in window)) {
     return toast("iPhone'da bildirim için önce Paylaş > Ana Ekrana Ekle yapın.");
   }
@@ -1582,8 +1747,7 @@ requestNotifPermission = async function() {
   } else {
     toast("Bildirim izni reddedildi.");
   }
-};
-
+}
 </script>
 </body>
 </html>
