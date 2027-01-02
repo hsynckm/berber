@@ -121,7 +121,7 @@
     }
     .chair-tab.active { background: var(--gold); color: #111; border-color: var(--gold); }
 
-    /* Slots Grid — Belirgin Renkler (Yeşil: Müsait, Sarı: Beklemede, Kırmızı: Dolu/Onaylı) */
+    /* Slots Grid */
     .slots-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
     @media (min-width: 520px) { .slots-grid { grid-template-columns: repeat(3, 1fr); } }
     .slot {
@@ -132,33 +132,16 @@
     .slot-time { font-weight: 800; font-size: 14px; color: #ffffff; }
     .slot-status { font-size: 12px; font-weight: 700; }
 
-    /* Yeşil - Müsait */
-    .slot.free {
-      border-color: #22c55e;
-      background: rgba(34, 197, 94, 0.18);
-    }
+    .slot.free { border-color: #22c55e; background: rgba(34, 197, 94, 0.18); }
     .slot.free .slot-status { color: #86efac; }
 
-    /* Sarı - Onay Bekliyor */
-    .slot.pending {
-      border-color: #facc15;
-      background: rgba(250, 204, 21, 0.22);
-    }
+    .slot.pending { border-color: #facc15; background: rgba(250, 204, 21, 0.22); }
     .slot.pending .slot-status { color: #fde047; }
 
-    /* Kırmızı - Onaylı / Dolu */
-    .slot.booked {
-      border-color: #ef4444;
-      background: rgba(239, 68, 68, 0.24);
-    }
+    .slot.booked { border-color: #ef4444; background: rgba(239, 68, 68, 0.24); }
     .slot.booked .slot-status { color: #fca5a5; }
 
-    /* Geçmiş Saat */
-    .slot.past {
-      border-color: #334155;
-      background: rgba(51, 65, 85, 0.25);
-      opacity: 0.45;
-    }
+    .slot.past { border-color: #334155; background: rgba(51, 65, 85, 0.25); opacity: 0.45; }
     .slot.past .slot-status { color: #94a3b8; }
 
     /* Weekly / Monthly Grids */
@@ -659,7 +642,7 @@ function isAppointmentPast(appt) {
   if (!appt || !appt.date || !appt.time) return false;
   const d = parseDate(appt.date);
   const [hh, mm] = appt.time.split(":").map(Number);
-  d.setHours(hh, mm + 30, 0, 0); // Randevu bitiş saatinden sonra geçmiş sayılır
+  d.setHours(hh, mm + 30, 0, 0);
   return d <= new Date();
 }
 
@@ -895,10 +878,10 @@ function renderDayView(openDays) {
       const isMine = customer && appt.phone === customer.phone;
       if (appt.status === "pending") {
         cls = "slot pending";
-        statusTxt = isMine ? `Sizin • Onay Bekliyor` : "Onay Bekliyor";
+        statusTxt = isMine ? "Sizin • Onay Bekliyor" : "Onay Bekliyor";
       } else {
         cls = "slot booked";
-        statusTxt = isMine ? `Sizin • Onaylandı` : "Dolu";
+        statusTxt = isMine ? "Sizin • Onaylandı" : "Dolu";
       }
       btn.disabled = true;
     } else if (isPast) {
@@ -960,7 +943,6 @@ function renderMonthView(openDays) {
   }
 }
 
-// Müşteri Ekranı Dokunmatik Sağa/Sola Kaydırma (Swipe)
 let touchStartX = 0;
 const swipeEl = document.getElementById("swipeArea");
 swipeEl.addEventListener("touchstart", e => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
@@ -985,7 +967,6 @@ function getAppointmentsFor(dateStr, chairIdx) {
 function openBookSlotModal(dateStr, chairIdx, time, label) {
   if (!customer) return openCustomerProfileModal(() => openBookSlotModal(dateStr, chairIdx, time, label));
 
-  // Saat kilitli mi anlık kontrol
   const currentSlotAppt = getAppointmentsFor(dateStr, chairIdx)[time];
   if (currentSlotAppt && currentSlotAppt.status !== "rejected") {
     toast("Bu saat şu an dolu veya onay bekliyor.");
@@ -1040,7 +1021,6 @@ function openBookSlotModal(dateStr, chairIdx, time, label) {
   });
 
   document.getElementById("confirmBookBtn").onclick = () => {
-    // Kaydetmeden hemen önce çakışma kontrolü
     const checkAppt = getAppointmentsFor(dateStr, chairIdx)[time];
     if (checkAppt && checkAppt.status !== "rejected") {
       closeModal();
@@ -1154,7 +1134,7 @@ function renderMyAppts() {
   }).join("");
 }
 
-  function cancelMyAppt(id) {
+function cancelMyAppt(id) {
   if (!confirm("Bu randevuyu iptal etmek istediğinize emin misiniz?")) return;
   const a = state.appointments && state.appointments[id];
   savePath(`appointments/${id}`, null);
@@ -1166,7 +1146,6 @@ function renderMyAppts() {
     );
   }
 }
-
 
 /* =========================================================
    10. ADMİN GİRİŞ & PANEL
@@ -1266,39 +1245,7 @@ function sendWhatsApp(phone, msg) {
   window.location.href = `https://wa.me/${clean}?text=${encodeURIComponent(msg)}`;
 }
 
-/* --- Admin Tab 1: Onay Bekleyenler --- */
-function renderAdminPending() {
-  const el = document.getElementById("adminPane-pending");
-  const list = Object.values(state.appointments || {})
-    .filter(a => a.status === "pending")
-    .sort((a, b) => a.createdAt - b.createdAt);
-
-  if (!list.length) {
-    el.innerHTML = `<div class="card"><p style="color:var(--muted);">Şu an onay bekleyen randevu talebi yok.</p></div>`;
-    return;
-  }
-
-  el.innerHTML = list.map(a => `
-    <div class="card">
-      <div class="row-between">
-        <strong>${a.name}</strong>
-        <span class="pill pill-pending">Onay Bekliyor</span>
-      </div>
-      <div style="font-size:13px; color:var(--muted); margin:6px 0;">
-        📞 <a href="tel:${a.phone}" style="color:var(--gold);">${a.phone}</a><br/>
-        📅 ${formatDateTR(a.date)} • ⏰ ${a.label}<br/>
-        💺 ${a.chairName} • 👤 ${a.forWhom}${a.guestName ? " (" + a.guestName + ")" : ""}
-      </div>
-      <div class="row" style="margin-top:10px; flex-wrap:wrap;">
-        <button class="btn btn-green btn-sm" onclick="adminSetStatus('${a.id}','approved')">✓ Onayla</button>
-        <button class="btn btn-red btn-sm" onclick="adminSetStatus('${a.id}','rejected')">✕ Reddet</button>
-        <button class="btn btn-blue btn-sm" onclick="openMoveApptModal('${a.id}')">⇄ Taşı</button>
-        <button class="btn btn-ghost btn-sm" onclick="sendWhatsApp('${a.phone}','Merhaba ${a.name}, ${formatDateTR(a.date)} saat ${a.label} (${a.chairName}) randevunuz ONAYLANMIŞTIR.')">WhatsApp</button>
-      </div>
-    </div>
-  `).join("");
-}
-
+/* --- Bildirim Yardımcıları --- */
 async function notifyCustomer(phone, title, body) {
   if (IS_DEMO || !phone) return;
   try {
@@ -1351,6 +1298,39 @@ async function notifyAdmin(title, body) {
   }
 }
 
+/* --- Admin Tab 1: Onay Bekleyenler --- */
+function renderAdminPending() {
+  const el = document.getElementById("adminPane-pending");
+  const list = Object.values(state.appointments || {})
+    .filter(a => a.status === "pending")
+    .sort((a, b) => a.createdAt - b.createdAt);
+
+  if (!list.length) {
+    el.innerHTML = `<div class="card"><p style="color:var(--muted);">Şu an onay bekleyen randevu talebi yok.</p></div>`;
+    return;
+  }
+
+  el.innerHTML = list.map(a => `
+    <div class="card">
+      <div class="row-between">
+        <strong>${a.name}</strong>
+        <span class="pill pill-pending">Onay Bekliyor</span>
+      </div>
+      <div style="font-size:13px; color:var(--muted); margin:6px 0;">
+        📞 <a href="tel:${a.phone}" style="color:var(--gold);">${a.phone}</a><br/>
+        📅 ${formatDateTR(a.date)} • ⏰ ${a.label}<br/>
+        💺 ${a.chairName} • 👤 ${a.forWhom}${a.guestName ? " (" + a.guestName + ")" : ""}
+      </div>
+      <div class="row" style="margin-top:10px; flex-wrap:wrap;">
+        <button class="btn btn-green btn-sm" onclick="adminSetStatus('${a.id}','approved')">✓ Onayla</button>
+        <button class="btn btn-red btn-sm" onclick="adminSetStatus('${a.id}','rejected')">✕ Reddet</button>
+        <button class="btn btn-blue btn-sm" onclick="openMoveApptModal('${a.id}')">⇄ Taşı</button>
+        <button class="btn btn-ghost btn-sm" onclick="sendWhatsApp('${a.phone}','Merhaba ${a.name}, ${formatDateTR(a.date)} saat ${a.label} (${a.chairName}) randevunuz ONAYLANMIŞTIR.')">WhatsApp</button>
+      </div>
+    </div>
+  `).join("");
+}
+
 async function adminSetStatus(id, status) {
   const a = state.appointments && state.appointments[id];
   savePath(`appointments/${id}/status`, status);
@@ -1380,7 +1360,6 @@ async function adminDeleteAppt(id) {
   }
 }
 
-
 /* --- Admin Tab 2: 1 Yıllık Takvim & Manuel Randevu --- */
 function stepAdminDay(dir) {
   const d = parseDate(adminDateStr || toDateStr(new Date()));
@@ -1404,7 +1383,6 @@ function onAdminDateInput() {
   }
 }
 
-// Yetkili Takvimi Dokunmatik Sağa/Sola Kaydırma (Swipe)
 let adminTouchStartX = 0;
 const adminSwipeEl = document.getElementById("adminSwipeArea");
 adminSwipeEl.addEventListener("touchstart", e => { adminTouchStartX = e.changedTouches[0].screenX; }, { passive: true });
@@ -1450,7 +1428,7 @@ function renderAdminCalendar() {
       btn.className = appt.status === "pending" ? "slot pending" : "slot booked";
       btn.innerHTML = `<span class="slot-time">${sl.label}</span><span class="slot-status">${appt.name} (${appt.forWhom})</span>`;
       btn.onclick = () => openAdminApptDetail(appt.id);
-    <button class="btn btn-red" onclick="adminDeleteAppt('${a.id}')">Randevuyu Sil</button>
+    } else {
       btn.className = "slot free";
       btn.innerHTML = `<span class="slot-time">${sl.label}</span><span class="slot-status">+ Manuel Ekle</span>`;
       btn.onclick = () => openAdminManualAdd(ds, adminSelectedChairIdx, sl.start, sl.label);
@@ -1513,7 +1491,6 @@ function openAdminApptDetail(id) {
   `);
 }
 
-
 function openMoveApptModal(id) {
   const a = state.appointments[id];
   if (!a) return;
@@ -1551,16 +1528,13 @@ function openMoveApptModal(id) {
     });
     closeModal();
     toast("Randevu taşındı.");
-    if (a.phone) {
-  notifyCustomer(
-    a.phone,
-    "Randevunuz Güncellendi ⇄",
-    `Randevunuz ${formatDateTR(newDate)} saat ${newLabel} (${state.chairs[newChair]}) olarak güncellenmiştir.`
-  );
-}
 
-    if (a.phone && confirm("Müşteriye yeni saatini WhatsApp'tan göndermek ister misiniz?")) {
-      sendWhatsApp(a.phone, `Merhaba ${a.name}, randevunuz ${formatDateTR(newDate)} saat ${newLabel} (${state.chairs[newChair]}) olarak güncellenmiştir.`);
+    if (a.phone) {
+      notifyCustomer(
+        a.phone,
+        "Randevunuz Güncellendi ⇄",
+        `Randevunuz ${formatDateTR(newDate)} saat ${newLabel} (${state.chairs[newChair]}) olarak güncellenmiştir.`
+      );
     }
   };
 }
@@ -1773,17 +1747,6 @@ async function savePushToken(role, phoneKey) {
   } catch (e) {
     console.warn("Push token alınamadı:", e);
   }
-}
-
-async function sendPushNotification(token, title, body) {
-  if (!token) return;
-  try {
-    await fetch("/api/bildirim", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, title, body })
-    });
-  } catch (e) {}
 }
 
 async function requestNotifPermission() {
