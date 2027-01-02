@@ -715,7 +715,7 @@ function openCustomerProfileModal(afterSave) {
   document.getElementById("saveCustBtn").onclick = () => {
     const name = document.getElementById("custNameIn").value.trim();
     const phone = normalizePhone(document.getElementById("custPhoneIn").value);
-    if (!name || phone.length < 10) return toast("Lütfen geçerli ad soyad ve telefon girin.");
+    if (!name || phone.length < 10) return ("Lütfen geçerli ad soyad ve telefon girin.");
     customer = { name, phone };
     localStorage.setItem("barber_customer", JSON.stringify(customer));
     renderHome();
@@ -1165,7 +1165,6 @@ function renderAdminPending() {
   async function adminSetStatus(id, status) {
   savePath(`appointments/${id}/status`, status);
   toast(status === "approved" ? "Randevu onaylandı." : "Randevu reddedildi.");
-
   try {
     const apptSnap = await firebase.database().ref(`appointments/${id}`).once("value");
     const a = apptSnap.val();
