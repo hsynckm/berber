@@ -1508,10 +1508,11 @@ function openAdminApptDetail(id) {
       ${a.status === "pending" ? `<button class="btn btn-green" onclick="adminSetStatus('${a.id}','approved'); closeModal()">✓ Onayla</button>` : ""}
       <button class="btn btn-blue" onclick="openMoveApptModal('${a.id}')">⇄ Saat / Koltuk Taşı</button>
       ${a.phone ? `<button class="btn btn-ghost" onclick="sendWhatsApp('${a.phone}','Merhaba ${a.name}, ${formatDateTR(a.date)} saat ${a.label} (${a.chairName}) randevunuz hakkında bilgi vermek istedik.')">WhatsApp Mesaj At</button>` : ""}
-      <button class="btn btn-red" onclick="if(confirm('Randevuyu silmek istiyor musunuz?')){savePath('appointments/${a.id}',null); closeModal();}">Randevuyu Sil</button>
+      <button class="btn btn-red" onclick="adminDeleteAppt('${a.id}')">Randevuyu Sil</button>
     </div>
   `);
 }
+
 
 function openMoveApptModal(id) {
   const a = state.appointments[id];
